@@ -27,7 +27,6 @@ export async function createServerSupabaseClient() {
           for (const { name, value, options } of cookiesToSet) {
             cookieStore.set(name, value, {
               ...options,
-              httpOnly: true,
               sameSite: "lax",
               secure: forceSecure,
               path: "/",

@@ -173,7 +173,7 @@ export function AppShell({ children, user }: AppShellProps) {
   return (
     <div className="flex min-h-dvh bg-[var(--bg)]">
       {/* Desktop sidebar */}
-      <aside className="hidden w-64 shrink-0 border-r border-[var(--border)] bg-[var(--surface)] lg:block lg:sticky lg:top-0 lg:h-dvh">
+      <aside className="hidden w-64 shrink-0 border-r border-[var(--border)] bg-[var(--surface)] backdrop-blur-md lg:block lg:sticky lg:top-0 lg:h-dvh">
         {navContent}
       </aside>
 
@@ -192,7 +192,7 @@ export function AppShell({ children, user }: AppShellProps) {
 
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Mobile topbar */}
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-[var(--border)] bg-[var(--glass)] px-4 backdrop-blur-xl lg:hidden">
+        <header className="glass-nav sticky top-0 z-30 flex h-14 items-center justify-between px-4 lg:hidden">
           <div className="flex items-center gap-2">
             <Button
               type="button"

@@ -26,7 +26,7 @@ export function Navbar({ isAuthenticated = false }: NavbarProps) {
   const [mobileOpen, setMobileOpen] = React.useState(false);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--glass)] backdrop-blur-xl">
+    <header className="glass-nav sticky top-0 z-40">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         <Link href="/" className="focus-visible:rounded-lg" onClick={() => setMobileOpen(false)}>
           <VestrioLogo size="md" />

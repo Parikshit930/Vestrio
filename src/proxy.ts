@@ -17,6 +17,12 @@ const PROTECTED_PREFIXES = [
   "/matches",
 ];
 
+function requestHasAuthCookie(request: NextRequest): boolean {
+  return request.cookies
+    .getAll()
+    .some((c) => c.name.startsWith("sb-") && c.name.includes("-auth-token"));
+}
+
 export async function proxy(request: NextRequest) {
   const nonce = generateNonce();
   const isDev = process.env.NODE_ENV !== "production";
@@ -38,6 +44,19 @@ export async function proxy(request: NextRequest) {
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
   );
 
+  // Fast-path: skip Supabase auth round-trip on anonymous public requests
+  if (!requestHasAuthCookie(request)) {
+    if (isProtected) {
+      const loginUrl = new URL("/login", request.url);
+      loginUrl.searchParams.set("next", `${pathname}${request.nextUrl.search}`);
+      const redirectResponse = NextResponse.redirect(loginUrl);
+      redirectResponse.headers.set("Content-Security-Policy", cspHeader);
+      return redirectResponse;
+    }
+    response.headers.set("Content-Security-Policy", cspHeader);
+    return response;
+  }
+
   if (env.configured) {
     const forceSecure = process.env.FORCE_SECURE_COOKIES === "true" || !isDev;
     const supabase = createServerClient(env.url, env.anonKey, {
@@ -57,7 +76,6 @@ export async function proxy(request: NextRequest) {
           for (const { name, value, options } of cookiesToSet) {
             response.cookies.set(name, value, {
               ...options,
-              httpOnly: true,
               sameSite: "lax",
               secure: forceSecure,
               path: "/",

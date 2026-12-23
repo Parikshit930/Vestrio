@@ -208,7 +208,7 @@ export function LandingContent({ isAuthenticated, featuredStartups }: LandingCon
                 viewport={{ once: true, amount: 0.25 }}
                 transition={{ duration: 0.35, delay: idx * 0.06 }}
               >
-                <Card className="h-full border-[var(--border)] bg-[var(--surface)] transition-colors hover:border-lime/40">
+                <Card className="glass-card-interactive h-full">
                   <CardContent className="p-6">
                     <div className="flex items-center justify-between">
                       <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-lime/10 text-lime">
@@ -339,7 +339,7 @@ export function LandingContent({ isAuthenticated, featuredStartups }: LandingCon
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
               {featuredStartups.map((startup) => (
                 <Link key={startup.id} href={`/startups/${startup.id}`} className="group">
-                  <Card className="h-full transition-all hover:border-lime/50 hover:-translate-y-0.5">
+                  <Card className="glass-card-interactive h-full">
                     <CardContent className="flex h-full flex-col p-6">
                       <div className="flex items-start justify-between gap-3">
                         <Badge variant="lime">{humanizeEnum(startup.stage)}</Badge>

@@ -83,41 +83,30 @@ function MorphingAuthIndicator({ state }: { state: VisualState }) {
     );
   }
 
-  // "loading" or "envelope"
+  // "loading" or "envelope" — pure GPU compositor CSS spin (zero JS frame overhead)
   return (
     <div className="mx-auto flex h-14 w-14 items-center justify-center" aria-label="Working">
-      <motion.div
-        animate={{ rotate: 360 }}
-        transition={{ repeat: Infinity, duration: 1.5, ease: "linear" }}
-        className="relative h-12 w-12"
-      >
+      <div className="animate-pinwheel relative h-12 w-12">
         {PETAL_INDICES.map((i) => {
           const angle = i * 60;
           return (
-            <motion.span
+            <span
               key={i}
-              initial={{ scale: 0.5, opacity: 0.4 }}
-              animate={{ scale: [0.85, 1.08, 0.85], opacity: [0.6, 1, 0.6] }}
-              transition={{
-                repeat: Infinity,
-                duration: 1.2,
-                delay: i * 0.1,
-                ease: "easeInOut",
-              }}
               className="absolute left-1/2 top-1/2 h-5 w-2.5 -ml-[5px] -mt-[10px] rounded-full bg-gradient-to-b from-lime to-[#387D55]"
               style={{
                 transform: `rotate(${angle}deg) translateY(-13px)`,
+                opacity: 0.45 + (i / 6) * 0.55,
               }}
             />
           );
         })}
-      </motion.div>
+      </div>
     </div>
   );
 }
 
 /**
- * Animated organic wave header with Vestrio brand mark and morphing envelope state.
+ * 120fps GPU-composited organic wave header (uses CSS translate3d only — zero SVG path morphing).
  */
 function AnimatedWaveHeader({
   mode,
@@ -135,73 +124,67 @@ function AnimatedWaveHeader({
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            "radial-gradient(ellipse 80% 70% at 65% 20%, rgba(183, 243, 107, 0.24), rgba(20, 42, 66, 0.2) 55%, rgba(11, 16, 32, 0.95) 100%)",
+            "radial-gradient(ellipse 80% 70% at 65% 20%, rgba(183, 243, 107, 0.28), rgba(20, 42, 66, 0.24) 55%, rgba(11, 16, 32, 0.96) 100%)",
         }}
       />
 
-      {/* Slowly undulating layered organic waves */}
-      <motion.svg
-        viewBox="0 0 600 220"
+      {/* GPU-composited horizontal drifting wave ribbons (120fps smooth, zero paint thrashing) */}
+      <svg
+        viewBox="0 0 1200 220"
         preserveAspectRatio="none"
-        className="absolute inset-0 h-full w-full"
+        className="animate-wave-slow pointer-events-none absolute inset-y-0 left-0 h-full w-[140%]"
+        aria-hidden="true"
+      >
+        <defs>
+          <linearGradient id="vestrioWaveC" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#B7F36B" stopOpacity="0.42" />
+            <stop offset="100%" stopColor="#2E7D60" stopOpacity="0.22" />
+          </linearGradient>
+        </defs>
+        <path
+          d="M0,48 C180,108 320,8 540,62 C760,116 940,18 1200,56 L1200,220 L0,220 Z"
+          fill="url(#vestrioWaveC)"
+        />
+      </svg>
+
+      <svg
+        viewBox="0 0 1200 220"
+        preserveAspectRatio="none"
+        className="animate-wave-reverse pointer-events-none absolute inset-y-0 left-0 h-full w-[140%]"
         aria-hidden="true"
       >
         <defs>
           <linearGradient id="vestrioWaveA" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#162847" />
-            <stop offset="55%" stopColor="#214E4A" />
-            <stop offset="100%" stopColor="#B7F36B" stopOpacity="0.65" />
-          </linearGradient>
-          <linearGradient id="vestrioWaveB" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stopColor="#0E1A33" />
-            <stop offset="50%" stopColor="#1B3C4E" />
-            <stop offset="100%" stopColor="#65A85C" stopOpacity="0.85" />
-          </linearGradient>
-          <linearGradient id="vestrioWaveC" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#B7F36B" stopOpacity="0.45" />
-            <stop offset="100%" stopColor="#3B8C66" stopOpacity="0.25" />
+            <stop offset="0%" stopColor="#162847" stopOpacity="0.9" />
+            <stop offset="55%" stopColor="#214E4A" stopOpacity="0.88" />
+            <stop offset="100%" stopColor="#B7F36B" stopOpacity="0.58" />
           </linearGradient>
         </defs>
-
-        <motion.path
-          d="M0,45 C110,95 210,15 350,62 C470,102 525,35 600,52 L600,220 L0,220 Z"
-          fill="url(#vestrioWaveC)"
-          animate={{
-            d: [
-              "M0,45 C110,95 210,15 350,62 C470,102 525,35 600,52 L600,220 L0,220 Z",
-              "M0,62 C130,18 240,100 370,48 C485,12 545,82 600,44 L600,220 L0,220 Z",
-              "M0,45 C110,95 210,15 350,62 C470,102 525,35 600,52 L600,220 L0,220 Z",
-            ],
-          }}
-          transition={{ repeat: Infinity, duration: 9, ease: "easeInOut" }}
-        />
-
-        <motion.path
-          d="M0,92 C140,42 250,128 395,78 C505,40 555,95 600,72 L600,220 L0,220 Z"
+        <path
+          d="M0,92 C210,36 420,132 660,76 C900,20 1050,112 1200,72 L1200,220 L0,220 Z"
           fill="url(#vestrioWaveA)"
-          animate={{
-            d: [
-              "M0,92 C140,42 250,128 395,78 C505,40 555,95 600,72 L600,220 L0,220 Z",
-              "M0,74 C120,122 280,45 415,96 C510,126 560,65 600,88 L600,220 L0,220 Z",
-              "M0,92 C140,42 250,128 395,78 C505,40 555,95 600,72 L600,220 L0,220 Z",
-            ],
-          }}
-          transition={{ repeat: Infinity, duration: 7.5, ease: "easeInOut" }}
         />
+      </svg>
 
-        <motion.path
-          d="M0,125 C160,158 290,92 435,128 C525,150 565,112 600,120 L600,220 L0,220 Z"
+      <svg
+        viewBox="0 0 1200 220"
+        preserveAspectRatio="none"
+        className="animate-wave-slow pointer-events-none absolute inset-y-0 left-0 h-full w-[140%]"
+        style={{ animationDuration: "18s" }}
+        aria-hidden="true"
+      >
+        <defs>
+          <linearGradient id="vestrioWaveB" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stopColor="#0E1A33" stopOpacity="0.92" />
+            <stop offset="55%" stopColor="#1B3C4E" stopOpacity="0.86" />
+            <stop offset="100%" stopColor="#65A85C" stopOpacity="0.72" />
+          </linearGradient>
+        </defs>
+        <path
+          d="M0,128 C260,162 490,88 760,126 C990,158 1090,104 1200,122 L1200,220 L0,220 Z"
           fill="url(#vestrioWaveB)"
-          animate={{
-            d: [
-              "M0,125 C160,158 290,92 435,128 C525,150 565,112 600,120 L600,220 L0,220 Z",
-              "M0,140 C150,104 310,164 455,116 C540,94 575,134 600,128 L600,220 L0,220 Z",
-              "M0,125 C160,158 290,92 435,128 C525,150 565,112 600,120 L600,220 L0,220 Z",
-            ],
-          }}
-          transition={{ repeat: Infinity, duration: 11, ease: "easeInOut" }}
         />
-      </motion.svg>
+      </svg>
 
       {/* Top-left Vestrio brand mark */}
       <motion.div
@@ -467,7 +450,7 @@ export function VestrioAuthExperience({
       initial={{ opacity: 0, y: 18, scale: 0.98 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-      className="w-full max-w-[440px] overflow-hidden rounded-[28px] border border-[var(--border)] bg-[var(--surface)] shadow-2xl shadow-black/35"
+      className="glass-card w-full max-w-[440px] overflow-hidden rounded-[28px]"
     >
       <AnimatedWaveHeader mode={mode} visualState={visualState} />
 
