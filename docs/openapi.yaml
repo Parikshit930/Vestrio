@@ -1,0 +1,211 @@
+openapi: 3.1.0
+info:
+  title: Vestrio API
+  version: 1.0.0
+  description: |
+    Versioned REST API powering the Vestrio web platform and future native
+    Android (Kotlin) and iOS (Swift) clients. All authenticated routes verify
+    Supabase Auth sessions server-side and enforce PostgreSQL Row Level Security.
+servers:
+  - url: http://localhost:3000/api/v1
+    description: Local development
+paths:
+  /health:
+    get:
+      summary: Public readiness health check
+      responses:
+        "200":
+          description: Service status without secrets or PII
+  /skills:
+    get:
+      summary: List active skill taxonomy
+      responses:
+        "200":
+          description: Active skills list
+  /me:
+    get:
+      summary: Retrieve current user profile, roles, and private settings
+      security: [{ cookieAuth: [] }]
+      responses:
+        "200": { description: Authenticated user profile }
+        "401": { description: Unauthorized }
+    patch:
+      summary: Update current user profile and skills
+      security: [{ cookieAuth: [] }]
+      responses:
+        "200": { description: Updated profile }
+  /onboarding:
+    post:
+      summary: Complete guided onboarding with 18+ confirmation and consent records
+      security: [{ cookieAuth: [] }]
+      responses:
+        "200": { description: Onboarding complete }
+  /startups:
+    get:
+      summary: Search and filter published startups
+      responses:
+        "200": { description: Paginated startups list }
+    post:
+      summary: Create startup summary and separate private details row
+      security: [{ cookieAuth: [] }]
+      responses:
+        "201": { description: Startup created }
+  /startups/{id}:
+    get:
+      summary: Retrieve startup detail (private details strictly gated by RLS)
+      responses:
+        "200": { description: Startup detail }
+        "404": { description: Not found }
+    patch:
+      summary: Update startup (owner only)
+      security: [{ cookieAuth: [] }]
+      responses:
+        "200": { description: Startup updated }
+    delete:
+      summary: Soft-delete/archive startup (owner only)
+      security: [{ cookieAuth: [] }]
+      responses:
+        "200": { description: Startup archived }
+  /builders:
+    get:
+      summary: Discover builders respecting profile visibility and blocks
+      responses:
+        "200": { description: Paginated builder profiles }
+  /matches:
+    get:
+      summary: Compute explainable deterministic match scores
+      security: [{ cookieAuth: [] }]
+      responses:
+        "200": { description: Ranked recommendations with factor breakdown }
+  /applications:
+    get:
+      summary: List sent or received applications
+      security: [{ cookieAuth: [] }]
+      responses:
+        "200": { description: Applications list }
+    post:
+      summary: Submit application to a published startup
+      security: [{ cookieAuth: [] }]
+      responses:
+        "201": { description: Application submitted }
+  /connections:
+    get:
+      summary: List connection requests and invitations
+      security: [{ cookieAuth: [] }]
+      responses:
+        "200": { description: Connection requests }
+    post:
+      summary: Send connection request or team invitation (block-checked)
+      security: [{ cookieAuth: [] }]
+      responses:
+        "201": { description: Connection request created }
+  /conversations:
+    get:
+      summary: List conversations for current user
+      security: [{ cookieAuth: [] }]
+      responses:
+        "200": { description: Conversations list }
+    post:
+      summary: Create or reuse a 1:1 private conversation
+      security: [{ cookieAuth: [] }]
+      responses:
+        "200": { description: Existing conversation }
+        "201": { description: New conversation }
+  /conversations/{id}/messages:
+    get:
+      summary: Read messages (member only)
+      security: [{ cookieAuth: [] }]
+      responses:
+        "200": { description: Messages list }
+    post:
+      summary: Send private message (member and block checked)
+      security: [{ cookieAuth: [] }]
+      responses:
+        "201": { description: Message sent }
+  /workspaces:
+    get:
+      summary: List workspaces the user belongs to
+      security: [{ cookieAuth: [] }]
+      responses:
+        "200": { description: Workspace memberships }
+    post:
+      summary: Create a new team workspace
+      security: [{ cookieAuth: [] }]
+      responses:
+        "201": { description: Workspace created }
+  /workspaces/{id}:
+    get:
+      summary: Workspace overview including tasks, milestones, announcements, and activity
+      security: [{ cookieAuth: [] }]
+      responses:
+        "200": { description: Workspace detail }
+  /notifications:
+    get:
+      summary: Retrieve in-app notifications
+      security: [{ cookieAuth: [] }]
+      responses:
+        "200": { description: Notifications list }
+    patch:
+      summary: Mark notification(s) read
+      security: [{ cookieAuth: [] }]
+      responses:
+        "200": { description: Marked read }
+  /reports:
+    post:
+      summary: Submit safety, abuse, or unlawful content report
+      security: [{ cookieAuth: [] }]
+      responses:
+        "201": { description: Report recorded with SLA deadline }
+  /blocks:
+    post:
+      summary: Block another user
+      security: [{ cookieAuth: [] }]
+      responses:
+        "201": { description: Blocked }
+    delete:
+      summary: Unblock another user
+      security: [{ cookieAuth: [] }]
+      responses:
+        "200": { description: Unblocked }
+  /privacy:
+    get:
+      summary: List privacy requests, deletion status, and consent records
+      security: [{ cookieAuth: [] }]
+      responses:
+        "200": { description: Privacy summary }
+    post:
+      summary: Submit privacy request, schedule deletion, or cancel deletion
+      security: [{ cookieAuth: [] }]
+      responses:
+        "201": { description: Request submitted }
+  /privacy/export:
+    get:
+      summary: Download authenticated user's personal data export JSON
+      security: [{ cookieAuth: [] }]
+      responses:
+        "200": { description: JSON export attachment }
+  /uploads:
+    post:
+      summary: Upload validated file to private Supabase Storage
+      security: [{ cookieAuth: [] }]
+      responses:
+        "201": { description: Stored file metadata and short-lived signed URL }
+  /admin/overview:
+    get:
+      summary: Privileged moderation & analytics overview (RBAC + AAL2 MFA required)
+      security: [{ cookieAuth: [] }]
+      responses:
+        "200": { description: Admin overview }
+        "403": { description: Forbidden or MFA required }
+  /admin/moderation:
+    post:
+      summary: Execute moderation action logged to append-only audit log
+      security: [{ cookieAuth: [] }]
+      responses:
+        "201": { description: Action logged }
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: sb-access-token
