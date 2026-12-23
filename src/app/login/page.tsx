@@ -6,6 +6,7 @@ import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
 import { Card, CardContent } from "@/components/ui/card";
 import { GoogleAuthButton } from "@/components/auth/google-auth-button";
+import { EmailAuthForm } from "@/components/auth/email-auth-form";
 import { VestrioLogo } from "@/components/brand/vestrio-logo";
 import { brandConfig } from "@/lib/config/brand";
 import { isSupabaseConfigured } from "@/lib/config/env";
@@ -84,6 +85,16 @@ export default async function LoginPage({
               <div className="mt-7">
                 <GoogleAuthButton nextPath={safeNext} className="w-full" />
               </div>
+
+              <div className="my-6 flex items-center gap-3">
+                <span className="h-px flex-1 bg-[var(--border)]" />
+                <span className="text-[11px] font-medium uppercase tracking-wider text-[var(--muted)]">
+                  or with email
+                </span>
+                <span className="h-px flex-1 bg-[var(--border)]" />
+              </div>
+
+              <EmailAuthForm nextPath={safeNext} />
 
               <div className="mt-6 space-y-2.5 border-t border-[var(--border)] pt-5 text-xs text-[var(--muted)]">
                 <p className="flex items-center gap-2">
