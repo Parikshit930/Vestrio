@@ -1,15 +1,19 @@
 @import "tailwindcss";
 
 @theme inline {
-  /* Brand Colors */
-  --color-obsidian: #0b1020;
-  --color-obsidian-soft: #11182d;
-  --color-obsidian-elevated: #17203a;
-  --color-slate-line: #243050;
-  --color-lime: #b7f36b;
-  --color-lime-hover: #a5e653;
-  --color-lime-dim: #26381c;
-  --color-cloud: #f5f7fa;
+  /* Graphite Carbon × Glacier Teal Precision Brand Palette */
+  --color-carbon: #071112;
+  --color-obsidian: #071112;
+  --color-obsidian-soft: #0c1a1c;
+  --color-obsidian-elevated: #112427;
+  --color-slate-line: #1e373a;
+  --color-teal-brand: #2dd4bf;
+  --color-mint-brand: #6ee7b7;
+  /* Bridge existing accent utility classes seamlessly to Glacier Teal */
+  --color-lime: #2dd4bf;
+  --color-lime-hover: #14b8a6;
+  --color-lime-dim: #102a29;
+  --color-cloud: #f2f7f7;
 
   /* Semantic tokens bound to CSS vars (dark default, light override) */
   --color-background: var(--bg);
@@ -21,9 +25,9 @@
   --color-muted: var(--muted);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-fg);
-  --color-danger: #ef4444;
+  --color-danger: #f43f5e;
   --color-warning: #f59e0b;
-  --color-success: #22c55e;
+  --color-success: #34d399;
 
   /* Typography */
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
@@ -32,38 +36,38 @@
 
 :root,
 [data-theme="dark"] {
-  --bg: #080d1a;
-  --fg: #f5f7fa;
-  --surface: rgba(17, 25, 48, 0.72);
-  --surface-solid: #111930;
-  --surface-2: rgba(27, 38, 69, 0.62);
-  --surface-muted: rgba(34, 48, 84, 0.72);
-  --border: rgba(178, 198, 240, 0.14);
-  --border-highlight: rgba(255, 255, 255, 0.16);
-  --muted: #9eb0cf;
-  --accent: #b7f36b;
-  --accent-fg: #0b1020;
-  --glass: rgba(10, 16, 32, 0.68);
-  --glass-card-bg: linear-gradient(155deg, rgba(25, 36, 68, 0.62) 0%, rgba(12, 19, 38, 0.56) 100%);
-  --glass-shadow: 0 12px 36px -14px rgba(0, 0, 0, 0.55), inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
+  --bg: #071112;
+  --fg: #f2f7f7;
+  --surface: rgba(12, 26, 28, 0.72);
+  --surface-solid: #0c1a1c;
+  --surface-2: rgba(19, 39, 42, 0.64);
+  --surface-muted: rgba(25, 51, 55, 0.76);
+  --border: rgba(110, 231, 183, 0.14);
+  --border-highlight: rgba(153, 246, 228, 0.22);
+  --muted: #93b0b0;
+  --accent: #2dd4bf;
+  --accent-fg: #071112;
+  --glass: rgba(7, 17, 18, 0.72);
+  --glass-card-bg: linear-gradient(155deg, rgba(18, 39, 42, 0.64) 0%, rgba(8, 20, 22, 0.58) 100%);
+  --glass-shadow: 0 14px 40px -16px rgba(0, 0, 0, 0.62), inset 0 1px 0 0 rgba(153, 246, 228, 0.1);
   color-scheme: dark;
 }
 
 [data-theme="light"] {
-  --bg: #eef2f8;
-  --fg: #0b1020;
-  --surface: rgba(255, 255, 255, 0.78);
+  --bg: #f1f6f6;
+  --fg: #071112;
+  --surface: rgba(255, 255, 255, 0.8);
   --surface-solid: #ffffff;
-  --surface-2: rgba(232, 238, 247, 0.72);
-  --surface-muted: rgba(219, 227, 240, 0.8);
-  --border: rgba(11, 16, 32, 0.1);
-  --border-highlight: rgba(255, 255, 255, 0.9);
-  --muted: #4b5a75;
-  --accent: #0b1020;
-  --accent-fg: #b7f36b;
-  --glass: rgba(245, 247, 250, 0.76);
-  --glass-card-bg: linear-gradient(155deg, rgba(255, 255, 255, 0.86) 0%, rgba(240, 244, 251, 0.72) 100%);
-  --glass-shadow: 0 12px 32px -16px rgba(11, 16, 32, 0.16), inset 0 1px 0 0 rgba(255, 255, 255, 0.9);
+  --surface-2: rgba(226, 238, 238, 0.76);
+  --surface-muted: rgba(209, 227, 227, 0.84);
+  --border: rgba(7, 17, 18, 0.1);
+  --border-highlight: rgba(255, 255, 255, 0.92);
+  --muted: #466163;
+  --accent: #0f766e;
+  --accent-fg: #f0fdfa;
+  --glass: rgba(241, 246, 246, 0.8);
+  --glass-card-bg: linear-gradient(155deg, rgba(255, 255, 255, 0.9) 0%, rgba(235, 244, 244, 0.76) 100%);
+  --glass-shadow: 0 12px 32px -16px rgba(7, 17, 18, 0.14), inset 0 1px 0 0 rgba(255, 255, 255, 0.95);
   color-scheme: light;
 }
 
@@ -80,9 +84,9 @@ html {
 body {
   background-color: var(--bg);
   background-image:
-    radial-gradient(ellipse 70% 50% at 15% -10%, rgba(183, 243, 107, 0.08), transparent 60%),
-    radial-gradient(ellipse 60% 45% at 90% 8%, rgba(58, 128, 165, 0.1), transparent 55%),
-    radial-gradient(ellipse 55% 40% at 50% 100%, rgba(183, 243, 107, 0.05), transparent 60%);
+    radial-gradient(ellipse 68% 48% at 18% -8%, rgba(45, 212, 191, 0.12), transparent 62%),
+    radial-gradient(ellipse 55% 42% at 88% 6%, rgba(110, 231, 183, 0.09), transparent 56%),
+    radial-gradient(ellipse 52% 38% at 50% 100%, rgba(20, 184, 166, 0.06), transparent 60%);
   background-attachment: fixed;
   color: var(--fg);
   font-family: var(--font-sans);
@@ -93,8 +97,8 @@ body {
 
 [data-theme="light"] body {
   background-image:
-    radial-gradient(ellipse 70% 50% at 15% -10%, rgba(183, 243, 107, 0.22), transparent 60%),
-    radial-gradient(ellipse 60% 45% at 90% 8%, rgba(92, 166, 209, 0.16), transparent 55%);
+    radial-gradient(ellipse 68% 48% at 18% -8%, rgba(45, 212, 191, 0.16), transparent 62%),
+    radial-gradient(ellipse 55% 42% at 88% 6%, rgba(110, 231, 183, 0.18), transparent 56%);
 }
 
 h1,
@@ -106,28 +110,23 @@ h4,
   letter-spacing: -0.025em;
 }
 
-/* Signature accessible focus ring */
 :focus-visible {
-  outline: 2px solid #b7f36b;
+  outline: 2px solid #2dd4bf;
   outline-offset: 2px;
 }
 
 [data-theme="light"] :focus-visible {
-  outline: 2px solid #0b1020;
+  outline: 2px solid #0f766e;
   outline-offset: 2px;
 }
 
-/* ---------------------------------------------------------------------------
- * 120fps GPU-Composited Glass UI System
- * Uses blur(12px) saturate(140%) + specular borders — Apple-like depth at
- * a fraction of heavy 24-40px blur GPU cost.
- * --------------------------------------------------------------------------- */
+/* 120fps GPU-Composited Glass UI System */
 .glass-nav {
   background: var(--glass);
   backdrop-filter: blur(12px) saturate(145%);
   -webkit-backdrop-filter: blur(12px) saturate(145%);
   border-bottom: 1px solid var(--border);
-  box-shadow: inset 0 -1px 0 0 rgba(255, 255, 255, 0.04);
+  box-shadow: inset 0 -1px 0 0 rgba(153, 246, 228, 0.05);
   transform: translateZ(0);
 }
 
@@ -143,48 +142,62 @@ h4,
 
 .glass-card-interactive:hover {
   transform: translate3d(0, -3px, 0);
-  border-color: rgba(183, 243, 107, 0.42);
+  border-color: rgba(45, 212, 191, 0.44);
 }
 
 .glass-pill {
-  background: rgba(183, 243, 107, 0.12);
-  border: 1px solid rgba(183, 243, 107, 0.28);
+  background: rgba(45, 212, 191, 0.1);
+  border: 1px solid rgba(45, 212, 191, 0.28);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
 }
 
-/* Subtle architectural grid backdrop (static, zero paint cost) */
+.vestrio-gradient-text {
+  background: linear-gradient(110deg, #99f6e4 0%, #2dd4bf 48%, #6ee7b7 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+[data-theme="light"] .vestrio-gradient-text {
+  background: linear-gradient(110deg, #0f766e 0%, #0d9488 52%, #059669 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Precision architectural grid backdrop */
 .vestrio-grid {
   background-image:
-    linear-gradient(to right, rgba(183, 243, 107, 0.035) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(183, 243, 107, 0.035) 1px, transparent 1px);
+    linear-gradient(to right, rgba(45, 212, 191, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(45, 212, 191, 0.045) 1px, transparent 1px);
   background-size: 56px 56px;
 }
 
 [data-theme="light"] .vestrio-grid {
   background-image:
-    linear-gradient(to right, rgba(11, 16, 32, 0.045) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(11, 16, 32, 0.045) 1px, transparent 1px);
+    linear-gradient(to right, rgba(7, 17, 18, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(7, 17, 18, 0.05) 1px, transparent 1px);
   background-size: 56px 56px;
 }
 
 .vestrio-glow {
   background: radial-gradient(
-    ellipse 60% 45% at 50% -10%,
-    rgba(183, 243, 107, 0.16),
-    rgba(8, 13, 26, 0) 70%
+    ellipse 62% 48% at 50% -8%,
+    rgba(45, 212, 191, 0.18),
+    rgba(7, 17, 18, 0) 70%
   );
 }
 
 [data-theme="light"] .vestrio-glow {
   background: radial-gradient(
-    ellipse 60% 45% at 50% -10%,
-    rgba(183, 243, 107, 0.3),
-    rgba(238, 242, 248, 0) 70%
+    ellipse 62% 48% at 50% -8%,
+    rgba(45, 212, 191, 0.22),
+    rgba(241, 246, 246, 0) 70%
   );
 }
 
-/* 120fps Off-Main-Thread Compositor Wave Drift Keyframes */
+/* 120fps Off-Main-Thread Compositor Keyframes */
 @keyframes wave-drift-slow {
   0% {
     transform: translate3d(0, 0, 0);
@@ -224,6 +237,16 @@ h4,
   }
 }
 
+@keyframes float-gentle {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0);
+  }
+}
+
 .animate-wave-slow {
   animation: wave-drift-slow 12s ease-in-out infinite;
   will-change: transform;
@@ -244,7 +267,11 @@ h4,
   will-change: transform;
 }
 
-/* Respect reduced motion globally */
+.animate-float-gentle {
+  animation: float-gentle 6s ease-in-out infinite;
+  will-change: transform;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -252,7 +279,8 @@ h4,
   .animate-wave-slow,
   .animate-wave-reverse,
   .animate-pinwheel,
-  .animate-progress-bar {
+  .animate-progress-bar,
+  .animate-float-gentle {
     animation: none !important;
   }
   *,
@@ -264,7 +292,6 @@ h4,
   }
 }
 
-/* Subtle scrollbars */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;

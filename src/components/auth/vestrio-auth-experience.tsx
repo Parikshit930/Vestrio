@@ -45,7 +45,7 @@ function MorphingAuthIndicator({ state }: { state: VisualState }) {
               initial={{ scale: 0.3, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               transition={{ delay: i * 0.03, duration: 0.28 }}
-              className="absolute h-10 w-10 rounded-[12px] bg-gradient-to-br from-lime via-[#92E34D] to-[#2F7A4D]"
+              className="absolute h-10 w-10 rounded-[12px] bg-gradient-to-br from-[#6EE7B7] via-[#2DD4BF] to-[#0F766E]"
               style={{ transform: `rotate(${i * 30}deg)` }}
             />
           ))}
@@ -53,7 +53,7 @@ function MorphingAuthIndicator({ state }: { state: VisualState }) {
             initial={{ scale: 0, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             transition={{ delay: 0.16, type: "spring", stiffness: 320, damping: 18 }}
-            className="relative z-10 flex h-8 w-8 items-center justify-center rounded-full bg-obsidian text-lime"
+            className="relative z-10 flex h-8 w-8 items-center justify-center rounded-full bg-[#071112] text-[#2DD4BF]"
           >
             <Check className="h-5 w-5 stroke-[3]" />
           </motion.span>
@@ -118,13 +118,13 @@ function AnimatedWaveHeader({
   const showEnvelope = mode === "forgot" || visualState === "envelope";
 
   return (
-    <div className="relative h-48 overflow-hidden bg-[#0B1020] sm:h-52">
+    <div className="relative h-48 overflow-hidden bg-[#071112] sm:h-52">
       {/* Deep ambient glow */}
       <div
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            "radial-gradient(ellipse 80% 70% at 65% 20%, rgba(183, 243, 107, 0.28), rgba(20, 42, 66, 0.24) 55%, rgba(11, 16, 32, 0.96) 100%)",
+            "radial-gradient(ellipse 80% 70% at 68% 20%, rgba(45, 212, 191, 0.32), rgba(16, 56, 58, 0.28) 55%, rgba(7, 17, 18, 0.98) 100%)",
         }}
       />
 
@@ -137,8 +137,8 @@ function AnimatedWaveHeader({
       >
         <defs>
           <linearGradient id="vestrioWaveC" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#B7F36B" stopOpacity="0.42" />
-            <stop offset="100%" stopColor="#2E7D60" stopOpacity="0.22" />
+            <stop offset="0%" stopColor="#6EE7B7" stopOpacity="0.46" />
+            <stop offset="100%" stopColor="#0D9488" stopOpacity="0.22" />
           </linearGradient>
         </defs>
         <path
@@ -155,9 +155,9 @@ function AnimatedWaveHeader({
       >
         <defs>
           <linearGradient id="vestrioWaveA" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#162847" stopOpacity="0.9" />
-            <stop offset="55%" stopColor="#214E4A" stopOpacity="0.88" />
-            <stop offset="100%" stopColor="#B7F36B" stopOpacity="0.58" />
+            <stop offset="0%" stopColor="#0D282A" stopOpacity="0.92" />
+            <stop offset="55%" stopColor="#0F4C4C" stopOpacity="0.88" />
+            <stop offset="100%" stopColor="#2DD4BF" stopOpacity="0.62" />
           </linearGradient>
         </defs>
         <path
@@ -175,9 +175,9 @@ function AnimatedWaveHeader({
       >
         <defs>
           <linearGradient id="vestrioWaveB" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stopColor="#0E1A33" stopOpacity="0.92" />
-            <stop offset="55%" stopColor="#1B3C4E" stopOpacity="0.86" />
-            <stop offset="100%" stopColor="#65A85C" stopOpacity="0.72" />
+            <stop offset="0%" stopColor="#091C1E" stopOpacity="0.95" />
+            <stop offset="55%" stopColor="#0E3839" stopOpacity="0.88" />
+            <stop offset="100%" stopColor="#6EE7B7" stopOpacity="0.58" />
           </linearGradient>
         </defs>
         <path
@@ -586,7 +586,7 @@ export function VestrioAuthExperience({
               type="submit"
               disabled={isBusy}
               whileTap={{ scale: 0.98 }}
-              className="mt-1 flex h-12 w-full items-center justify-center rounded-2xl bg-gradient-to-r from-[#B7F36B] via-[#A9EC5D] to-[#7BE063] font-display text-sm font-bold text-[#0B1020] shadow-lg shadow-lime/20 transition-all hover:brightness-105 disabled:opacity-60 cursor-pointer"
+              className="mt-1 flex h-12 w-full items-center justify-center rounded-2xl bg-gradient-to-r from-[#6EE7B7] via-[#2DD4BF] to-[#14B8A6] font-display text-sm font-bold text-[#071112] shadow-lg shadow-[#2DD4BF]/20 transition-all hover:brightness-105 disabled:opacity-60 cursor-pointer"
             >
               {mode === "signin"
                 ? isBusy

@@ -65,7 +65,7 @@ export function AppShell({ children, user }: AppShellProps) {
     if ("serviceWorker" in navigator && navigator.serviceWorker.controller) {
       navigator.serviceWorker.controller.postMessage({ type: "CLEAR_CACHES" });
     }
-    router.push("/");
+    router.push("/login");
     router.refresh();
   };
 
