@@ -373,32 +373,41 @@ export function OnboardingWizard({ initialName, initialUsername, skills }: Onboa
                     </select>
                   </div>
                   <div>
-                    <label className="mb-1.5 block text-xs font-semibold">Portfolio URL</label>
+                    <label className="mb-1.5 block text-xs font-semibold">
+                      Portfolio URL <span className="font-normal text-[var(--muted)]">(optional)</span>
+                    </label>
                     <Input
-                      type="url"
+                      type="text"
+                      inputMode="url"
                       value={portfolioUrl}
                       onChange={(e) => setPortfolioUrl(e.target.value)}
-                      placeholder="https://yourportfolio.dev"
+                      placeholder="yourportfolio.dev (optional)"
                     />
                   </div>
                   <div>
-                    <label className="mb-1.5 block text-xs font-semibold">GitHub URL</label>
+                    <label className="mb-1.5 block text-xs font-semibold">
+                      GitHub URL <span className="font-normal text-[var(--muted)]">(optional)</span>
+                    </label>
                     <Input
-                      type="url"
+                      type="text"
+                      inputMode="url"
                       value={githubUrl}
                       onChange={(e) => setGithubUrl(e.target.value)}
-                      placeholder="https://github.com/username"
+                      placeholder="github.com/username (optional)"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-xs font-semibold">LinkedIn URL</label>
+                  <label className="mb-1.5 block text-xs font-semibold">
+                    LinkedIn URL <span className="font-normal text-[var(--muted)]">(optional)</span>
+                  </label>
                   <Input
-                    type="url"
+                    type="text"
+                    inputMode="url"
                     value={linkedinUrl}
                     onChange={(e) => setLinkedinUrl(e.target.value)}
-                    placeholder="https://linkedin.com/in/username"
+                    placeholder="linkedin.com/in/username (optional)"
                   />
                 </div>
 

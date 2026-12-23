@@ -37,6 +37,33 @@ describe("Zod validation schemas", () => {
     expect(badGithub.success).toBe(false);
   });
 
+  it("allows empty/null/omitted URLs and normalizes bare domains safely", () => {
+    const emptyUrls = onboardingSchema.parse({
+      intent: "builder",
+      age18Confirmed: true,
+      fullName: "Test User",
+      username: "valid_user",
+      portfolioUrl: "   ",
+      githubUrl: null,
+    });
+    expect(emptyUrls.portfolioUrl).toBeNull();
+    expect(emptyUrls.githubUrl).toBeNull();
+    expect(emptyUrls.linkedinUrl).toBeNull();
+
+    const bareUrls = onboardingSchema.parse({
+      intent: "both",
+      age18Confirmed: true,
+      fullName: "Test User",
+      username: "valid_user",
+      portfolioUrl: "example.dev",
+      githubUrl: "github.com/octocat",
+      linkedinUrl: "linkedin.com/in/octocat",
+    });
+    expect(bareUrls.portfolioUrl).toBe("https://example.dev");
+    expect(bareUrls.githubUrl).toBe("https://github.com/octocat");
+    expect(bareUrls.linkedinUrl).toBe("https://linkedin.com/in/octocat");
+  });
+
   it("defaults startup confidential details visibility to private", () => {
     const parsed = startupCreateSchema.parse({
       name: "VentureOne",

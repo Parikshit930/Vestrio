@@ -1,20 +1,32 @@
 import { z } from "zod";
 import { isSafeGithubUrl, isSafeHttpsUrl, isSafeLinkedinUrl } from "@/lib/security/urls";
 
-const optionalHttpsUrl = z
-  .union([z.literal(""), z.string().trim().max(500).refine(isSafeHttpsUrl, "Must be a valid https:// URL")])
-  .optional()
-  .transform((v) => (v && v.trim() ? v.trim() : null));
+function preprocessOptionalUrl(raw: unknown): unknown {
+  if (raw === null || raw === undefined) return null;
+  if (typeof raw !== "string") return raw;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  // Auto-prepend https:// only for bare hostnames (no scheme, no control chars)
+  if (!/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed) && !trimmed.startsWith("//") && trimmed.includes(".")) {
+    return `https://${trimmed}`;
+  }
+  return trimmed;
+}
 
-const optionalGithubUrl = z
-  .union([z.literal(""), z.string().trim().max(500).refine(isSafeGithubUrl, "Must be a valid https://github.com/ URL")])
-  .optional()
-  .transform((v) => (v && v.trim() ? v.trim() : null));
+const optionalHttpsUrl = z.preprocess(
+  preprocessOptionalUrl,
+  z.string().max(500).refine(isSafeHttpsUrl, "Must be a valid https:// URL").nullable().optional(),
+).transform((v) => v ?? null);
 
-const optionalLinkedinUrl = z
-  .union([z.literal(""), z.string().trim().max(500).refine(isSafeLinkedinUrl, "Must be a valid https://linkedin.com/ URL")])
-  .optional()
-  .transform((v) => (v && v.trim() ? v.trim() : null));
+const optionalGithubUrl = z.preprocess(
+  preprocessOptionalUrl,
+  z.string().max(500).refine(isSafeGithubUrl, "Must be a valid github.com URL").nullable().optional(),
+).transform((v) => v ?? null);
+
+const optionalLinkedinUrl = z.preprocess(
+  preprocessOptionalUrl,
+  z.string().max(500).refine(isSafeLinkedinUrl, "Must be a valid linkedin.com URL").nullable().optional(),
+).transform((v) => v ?? null);
 
 export const userIntentSchema = z.enum(["founder", "builder", "both"]);
 export const experienceLevelSchema = z.enum(["beginner", "intermediate", "advanced", "lead", "executive"]);

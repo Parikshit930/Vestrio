@@ -176,10 +176,11 @@ export function StartupDetailActions({
               />
               <div className="grid gap-3 sm:grid-cols-2">
                 <Input
-                  type="url"
+                  type="text"
+                  inputMode="url"
                   value={relevantUrl}
                   onChange={(e) => setRelevantUrl(e.target.value)}
-                  placeholder="https://portfolio-or-github.com"
+                  placeholder="portfolio or github link (optional)"
                 />
                 <Input
                   type="number"
