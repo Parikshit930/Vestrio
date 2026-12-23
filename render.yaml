@@ -1,0 +1,51 @@
+# ==============================================================================
+# VESTRIO — Render Blueprint (Free Docker Web Service)
+# Deploys directly from https://github.com/Parikshit930/Vestrio using Dockerfile
+# Connected database: Supabase PostgreSQL (Mumbai / ap-south-1)
+# ==============================================================================
+
+services:
+  - type: web
+    name: vestrio
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: main
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/v1/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "8080"
+      - key: NEXT_PUBLIC_APP_NAME
+        value: Vestrio
+      - key: NEXT_PUBLIC_APP_TAGLINE
+        value: "Build Beyond Ideas."
+      - key: NEXT_PUBLIC_APP_URL
+        sync: false
+      - key: ALLOWED_APP_ORIGINS
+        sync: false
+      - key: NEXT_PUBLIC_SUPABASE_URL
+        value: https://mgjmrzokleyulywuaigt.supabase.co
+      - key: NEXT_PUBLIC_SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: FORCE_SECURE_COOKIES
+        value: "true"
+      - key: REQUIRE_ADMIN_MFA
+        value: "true"
+      - key: EMAIL_PROVIDER
+        value: disabled
+      - key: ENABLE_BILLING
+        value: "false"
+      - key: ENABLE_EXTERNAL_AI_MATCHING
+        value: "false"
+      - key: NEXT_PUBLIC_PWA_ENABLED
+        value: "true"
+      - key: SECURITY_LOG_RETENTION_DAYS
+        value: "365"
+      - key: AUDIT_LOG_HASH_SALT
+        generateValue: true
