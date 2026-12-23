@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Navbar } from "@/components/layout/navbar";
-import { Footer } from "@/components/layout/footer";
+import { ArrowLeft } from "lucide-react";
 import { VestrioAuthExperience } from "@/components/auth/vestrio-auth-experience";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { brandConfig } from "@/lib/config/brand";
 import { isSupabaseConfigured } from "@/lib/config/env";
 import { getOptionalSession } from "@/lib/auth/session";
@@ -32,7 +33,7 @@ export default async function LoginPage({
 }) {
   const session = await getOptionalSession();
   const params = await searchParams;
-  const safeNext = sanitizeRedirectPath(params.next, "/dashboard");
+  const safeNext = sanitizeRedirectPath(params.next, "/");
 
   if (session) {
     redirect(session.profile?.onboarding_completed ? safeNext : "/onboarding");
@@ -42,16 +43,26 @@ export default async function LoginPage({
   const errorMsg = params.error ? ERROR_MESSAGES[params.error] || "Sign-in failed. Please retry." : null;
 
   return (
-    <div className="flex min-h-dvh flex-col">
-      <Navbar />
-      <main className="vestrio-grid vestrio-glow flex flex-1 items-center justify-center px-4 py-12 sm:py-16">
+    <div className="relative flex min-h-dvh flex-col overflow-x-clip bg-[var(--bg)]">
+      {/* Minimal floating top bar so the reel-style auth card stays full-focus */}
+      <header className="relative z-20 flex w-full items-center justify-between px-4 py-4 sm:px-6">
+        <Link
+          href="/home"
+          className="glass-pill inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium text-[var(--fg)] transition-colors hover:border-lime/60"
+        >
+          <ArrowLeft className="h-3.5 w-3.5 text-lime" />
+          Home
+        </Link>
+        <ThemeToggle />
+      </header>
+
+      <main className="vestrio-grid vestrio-glow relative flex flex-1 items-center justify-center px-4 pb-10 pt-2 sm:py-8">
         <VestrioAuthExperience
           nextPath={safeNext}
           initialError={errorMsg}
           supabaseConfigured={configured}
         />
       </main>
-      <Footer />
     </div>
   );
 }

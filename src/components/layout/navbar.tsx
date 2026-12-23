@@ -26,9 +26,11 @@ export function Navbar({ isAuthenticated = false }: NavbarProps) {
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = React.useState(false);
 
+  const homeHref = isAuthenticated ? "/" : "/home";
+
   const handleBrandClick = () => {
     setMobileOpen(false);
-    if (pathname === "/") {
+    if (pathname === homeHref) {
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
     router.refresh();
@@ -37,7 +39,7 @@ export function Navbar({ isAuthenticated = false }: NavbarProps) {
   return (
     <header className="glass-nav sticky top-0 z-40">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-        <Link href="/" className="focus-visible:rounded-lg" onClick={handleBrandClick}>
+        <Link href={homeHref} className="focus-visible:rounded-lg" onClick={handleBrandClick}>
           <VestrioLogo size="md" />
         </Link>
 

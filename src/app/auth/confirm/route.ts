@@ -14,7 +14,7 @@ export async function GET(request: Request) {
   const code = url.searchParams.get("code");
   const tokenHash = url.searchParams.get("token_hash");
   const type = url.searchParams.get("type") as EmailOtpType | null;
-  const safeNext = sanitizeRedirectPath(url.searchParams.get("next"), "/dashboard");
+  const safeNext = sanitizeRedirectPath(url.searchParams.get("next"), "/");
 
   try {
     await enforceRateLimit(request, "email_confirm", 30, 60);

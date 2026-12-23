@@ -5,6 +5,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const base = brandConfig.appUrl.replace(/\/+$/, "");
   const publicPaths = [
     "",
+    "/home",
     "/about",
     "/how-it-works",
     "/startups",
@@ -20,7 +21,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   return publicPaths.map((path) => ({
     url: `${base}${path}`,
     lastModified,
-    changeFrequency: path === "" || path === "/startups" || path === "/builders" ? "daily" : "monthly",
-    priority: path === "" ? 1 : path === "/startups" || path === "/builders" ? 0.9 : 0.6,
+    changeFrequency: path === "" || path === "/home" || path === "/startups" || path === "/builders" ? "daily" : "monthly",
+    priority: path === "" || path === "/home" ? 1 : path === "/startups" || path === "/builders" ? 0.9 : 0.6,
   }));
 }

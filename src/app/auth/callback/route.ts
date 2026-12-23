@@ -8,14 +8,14 @@ import { logStructured } from "@/lib/security/audit";
  * Supabase Google OAuth PKCE Callback Handler
  * - Exchanges authorization code for a secure HttpOnly session cookie.
  * - Strictly sanitizes the `next` redirect parameter to prevent open redirects.
- * - Routes brand-new users directly to /onboarding and existing users to /dashboard.
+ * - Routes brand-new users directly to /onboarding and existing users to / (home page).
  */
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const origin = url.origin;
   const code = url.searchParams.get("code");
   const errorParam = url.searchParams.get("error");
-  const safeNext = sanitizeRedirectPath(url.searchParams.get("next"), "/dashboard");
+  const safeNext = sanitizeRedirectPath(url.searchParams.get("next"), "/");
 
   try {
     await enforceRateLimit(request, "oauth_callback", 30, 60);
