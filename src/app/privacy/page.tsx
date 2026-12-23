@@ -6,6 +6,8 @@ import { Badge } from "@/components/ui/badge";
 import { brandConfig } from "@/lib/config/brand";
 import { getOptionalSession } from "@/lib/auth/session";
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "Privacy Policy (Draft)",
   description: `Draft privacy notice for ${brandConfig.name}, prepared for Indian legal counsel review.`,

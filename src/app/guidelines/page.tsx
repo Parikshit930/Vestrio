@@ -6,6 +6,8 @@ import { Footer } from "@/components/layout/footer";
 import { Badge } from "@/components/ui/badge";
 import { getOptionalSession } from "@/lib/auth/session";
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "Community Guidelines",
   description: "Community standards for safe, honest startup collaboration on Vestrio.",

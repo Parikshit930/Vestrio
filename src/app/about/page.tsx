@@ -8,6 +8,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { brandConfig } from "@/lib/config/brand";
 import { getOptionalSession } from "@/lib/auth/session";
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "About",
   description: `Learn why ${brandConfig.name} exists and how we approach startup team formation.`,

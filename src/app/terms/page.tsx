@@ -6,6 +6,8 @@ import { Badge } from "@/components/ui/badge";
 import { brandConfig } from "@/lib/config/brand";
 import { getOptionalSession } from "@/lib/auth/session";
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "Terms of Service (Draft)",
   description: `Draft terms of service for ${brandConfig.name}.`,
