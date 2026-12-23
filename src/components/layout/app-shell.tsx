@@ -59,20 +59,25 @@ export function AppShell({ children, user }: AppShellProps) {
   const handleLogout = async () => {
     const supabase = createBrowserSupabaseClient();
     if (supabase) {
-      await supabase.auth.signOut();
+      await supabase.auth.signOut({ scope: "local" });
     }
     // Notify service worker to clear any cached assets safely on logout
     if ("serviceWorker" in navigator && navigator.serviceWorker.controller) {
       navigator.serviceWorker.controller.postMessage({ type: "CLEAR_CACHES" });
     }
-    router.push("/login");
+    router.replace("/");
+    router.refresh();
+  };
+
+  const handleBrandRefresh = () => {
+    setSidebarOpen(false);
     router.refresh();
   };
 
   const navContent = (
     <div className="flex h-full flex-col">
       <div className="flex h-16 items-center justify-between border-b border-[var(--border)] px-5">
-        <Link href="/dashboard" onClick={() => setSidebarOpen(false)}>
+        <Link href="/dashboard" onClick={handleBrandRefresh} className="focus-visible:rounded-lg">
           <VestrioLogo size="sm" />
         </Link>
         <button
@@ -203,7 +208,9 @@ export function AppShell({ children, user }: AppShellProps) {
             >
               <Menu className="h-5 w-5" />
             </Button>
-            <VestrioLogo size="sm" />
+            <Link href="/dashboard" onClick={handleBrandRefresh} className="focus-visible:rounded-lg">
+              <VestrioLogo size="sm" />
+            </Link>
           </div>
           <div className="flex items-center gap-1">
             <ThemeToggle />

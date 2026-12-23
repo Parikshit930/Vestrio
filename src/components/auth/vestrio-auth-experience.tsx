@@ -386,7 +386,7 @@ export function VestrioAuthExperience({
           .maybeSingle();
 
         setTimeout(() => {
-          router.push(profile?.onboarding_completed ? nextPath : "/onboarding");
+          router.replace(profile?.onboarding_completed ? nextPath : "/onboarding");
           router.refresh();
         }, 650);
         return;
@@ -415,7 +415,7 @@ export function VestrioAuthExperience({
         if (data.session) {
           setNotice("Account created! Taking you to onboarding...");
           setTimeout(() => {
-            router.push("/onboarding");
+            router.replace("/onboarding");
             router.refresh();
           }, 700);
           return;

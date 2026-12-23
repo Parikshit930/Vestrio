@@ -76,6 +76,13 @@ export class ServiceUnavailableError extends AppError {
 export function mapDatabaseError(err: { code?: string; message?: string } | null | undefined): AppError {
   const pgCode = err?.code;
   if (pgCode === "23505") {
+    const msg = err?.message?.toLowerCase() ?? "";
+    if (msg.includes("username")) {
+      return new ConflictError("That username is already taken — please pick a different username.");
+    }
+    if (msg.includes("idx_unique_general_application")) {
+      return new ConflictError("You already have an active general application for this startup.");
+    }
     return new ConflictError("A record with those unique details already exists.");
   }
   if (pgCode === "23503") {

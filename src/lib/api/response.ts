@@ -98,10 +98,11 @@ export async function enforceRateLimit(
   bucket: string,
   limit = 60,
   windowSeconds = 60,
+  userId?: string,
 ): Promise<void> {
-  const ip = getClientIp(request.headers);
+  const scope = userId ? `u:${userId}` : `ip:${getClientIp(request.headers)}`;
   const result = await checkRateLimit({
-    key: `${bucket}:${ip}`,
+    key: `${bucket}:${scope}`,
     limit,
     windowSeconds,
   });

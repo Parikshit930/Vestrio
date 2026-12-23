@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Menu, X, ArrowRight } from "lucide-react";
 import { VestrioLogo } from "@/components/brand/vestrio-logo";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
@@ -23,12 +23,21 @@ interface NavbarProps {
 
 export function Navbar({ isAuthenticated = false }: NavbarProps) {
   const pathname = usePathname();
+  const router = useRouter();
   const [mobileOpen, setMobileOpen] = React.useState(false);
+
+  const handleBrandClick = () => {
+    setMobileOpen(false);
+    if (pathname === "/") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+    router.refresh();
+  };
 
   return (
     <header className="glass-nav sticky top-0 z-40">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-        <Link href="/" className="focus-visible:rounded-lg" onClick={() => setMobileOpen(false)}>
+        <Link href="/" className="focus-visible:rounded-lg" onClick={handleBrandClick}>
           <VestrioLogo size="md" />
         </Link>
 
