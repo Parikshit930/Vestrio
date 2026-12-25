@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Calendar, Check, Clock, ExternalLink, Plus, Trash2, Video, X } from "lucide-react";
+import { Calendar, Check, Clock, Download, ExternalLink, Plus, Trash2, Video, X } from "lucide-react";
 import { toast } from "sonner";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -24,6 +24,59 @@ interface MeetingItem {
   status: string;
   isHost: boolean;
   myRsvp: string | null;
+}
+
+function formatIcsUtc(iso: string): string {
+  return new Date(iso).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
+}
+
+function escapeIcsText(val: string): string {
+  return val.replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/,/g, "\\,").replace(/;/g, "\\;");
+}
+
+function buildGoogleCalendarUrl(m: MeetingItem): string {
+  const start = formatIcsUtc(m.scheduled_at);
+  const end = formatIcsUtc(new Date(new Date(m.scheduled_at).getTime() + m.duration_minutes * 60_000).toISOString());
+  const details = [m.agenda, m.meeting_url ? `Join link: ${m.meeting_url}` : ""].filter(Boolean).join("\n\n");
+  const params = new URLSearchParams({
+    action: "TEMPLATE",
+    text: m.title,
+    dates: `${start}/${end}`,
+    details,
+  });
+  return `https://calendar.google.com/calendar/render?${params.toString()}`;
+}
+
+function downloadIcsFile(m: MeetingItem) {
+  const start = formatIcsUtc(m.scheduled_at);
+  const end = formatIcsUtc(new Date(new Date(m.scheduled_at).getTime() + m.duration_minutes * 60_000).toISOString());
+  const desc = [m.agenda, m.meeting_url ? `Join link: ${m.meeting_url}` : ""].filter(Boolean).join("\n\n");
+  const lines = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//Vestrio//Meetings//EN",
+    "CALSCALE:GREGORIAN",
+    "BEGIN:VEVENT",
+    `UID:${m.id}@vestrio`,
+    `DTSTAMP:${formatIcsUtc(new Date().toISOString())}`,
+    `DTSTART:${start}`,
+    `DTEND:${end}`,
+    `SUMMARY:${escapeIcsText(m.title)}`,
+    desc ? `DESCRIPTION:${escapeIcsText(desc)}` : "",
+    m.meeting_url ? `URL:${m.meeting_url}` : "",
+    "END:VEVENT",
+    "END:VCALENDAR",
+  ].filter(Boolean);
+
+  const blob = new Blob([lines.join("\r\n")], { type: "text/calendar;charset=utf-8" });
+  const href = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = href;
+  a.download = `${m.title.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 48) || "vestrio-meeting"}.ics`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(href);
 }
 
 type MeetingTab = "upcoming" | "past" | "invitations";
@@ -370,6 +423,27 @@ export function MeetingsView() {
                         Join
                       </a>
                     </Button>
+                  ) : null}
+
+                  {m.status !== "cancelled" ? (
+                    <>
+                      <Button asChild variant="outline" size="sm" title="Add to Google Calendar">
+                        <a href={buildGoogleCalendarUrl(m)} target="_blank" rel="noopener noreferrer">
+                          <Calendar className="h-3.5 w-3.5" />
+                          Google Cal
+                        </a>
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        aria-label="Download .ics calendar invite"
+                        title="Download .ics invite"
+                        onClick={() => downloadIcsFile(m)}
+                      >
+                        <Download className="h-4 w-4" />
+                      </Button>
+                    </>
                   ) : null}
 
                   {!m.isHost && m.myRsvp === "invited" ? (

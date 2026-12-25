@@ -38,6 +38,7 @@ const pitchCreateSchema = z.object({
     .optional()
     .default("public_showcase"),
   deckUrl: optionalHttpsUrl,
+  deckStoragePath: z.string().trim().max(500).nullable().optional(),
   videoUrl: optionalHttpsUrl,
   scheduledAt: z.string().datetime({ offset: true }).nullable().optional(),
   durationMinutes: z.number().int().min(5).max(240).optional().default(30),
@@ -74,7 +75,7 @@ export async function GET(request: Request) {
     let query = supabase
       .from("pitches")
       .select(
-        "id, owner_id, startup_id, startup_name, title, one_liner, problem, solution, market_opportunity, business_model, traction, help_needed, industry, stage, pitch_type, deck_url, video_url, scheduled_at, duration_minutes, visibility, status, created_at, updated_at",
+        "id, owner_id, startup_id, startup_name, title, one_liner, problem, solution, market_opportunity, business_model, traction, help_needed, industry, stage, pitch_type, deck_url, deck_storage_path, video_url, scheduled_at, duration_minutes, visibility, status, created_at, updated_at",
       )
       .eq("status", "published")
       .is("deleted_at", null);
@@ -112,6 +113,14 @@ export async function POST(request: Request) {
     const raw = await readJsonBody(request, 32 * 1024);
     const input = pitchCreateSchema.parse(raw);
 
+    // Enforce ownership prefix so callers cannot reference another user's storage object
+    const validDeckPath =
+      input.deckStoragePath &&
+      input.deckStoragePath.startsWith(`${session.userId}/`) &&
+      !input.deckStoragePath.includes("..")
+        ? input.deckStoragePath
+        : null;
+
     const { data, error } = await supabase
       .from("pitches")
       .insert({
@@ -130,6 +139,7 @@ export async function POST(request: Request) {
         stage: input.stage,
         pitch_type: input.pitchType,
         deck_url: input.deckUrl ?? null,
+        deck_storage_path: validDeckPath,
         video_url: input.videoUrl ?? null,
         scheduled_at: input.scheduledAt ?? null,
         duration_minutes: input.durationMinutes,

@@ -6,6 +6,7 @@ import {
   Bookmark,
   Calendar,
   ExternalLink,
+  FileUp,
   Megaphone,
   Plus,
   Trash2,
@@ -35,6 +36,7 @@ interface PitchItem {
   stage: string;
   pitch_type: string;
   deck_url: string | null;
+  deck_storage_path: string | null;
   video_url: string | null;
   scheduled_at: string | null;
   duration_minutes: number;
@@ -85,8 +87,56 @@ export function PitchingView({ currentUserId, initialSavedIds }: PitchingViewPro
   >("public_showcase");
   const [visibility, setVisibility] = React.useState<"public" | "members_only" | "private">("public");
   const [deckUrl, setDeckUrl] = React.useState("");
+  const [deckStoragePath, setDeckStoragePath] = React.useState<string | null>(null);
+  const [deckFileName, setDeckFileName] = React.useState<string | null>(null);
+  const [uploadingDeck, setUploadingDeck] = React.useState(false);
   const [videoUrl, setVideoUrl] = React.useState("");
   const [scheduledLocal, setScheduledLocal] = React.useState("");
+
+  const handleDeckUpload = async (file: File | null) => {
+    if (!file) return;
+    setUploadingDeck(true);
+    try {
+      const form = new FormData();
+      form.append("bucket", "portfolios");
+      form.append("file", file);
+      const res = await fetch("/api/v1/uploads", { method: "POST", body: form });
+      const json = (await res.json()) as {
+        ok?: boolean;
+        data?: { storagePath?: string; fileName?: string };
+        error?: { message?: string };
+      };
+      if (!res.ok || !json.ok || !json.data?.storagePath) {
+        toast.error(json.error?.message || "Could not upload pitch deck.");
+        return;
+      }
+      setDeckStoragePath(json.data.storagePath);
+      setDeckFileName(json.data.fileName || file.name);
+      toast.success("Pitch deck uploaded securely.");
+    } catch {
+      toast.error("Network error while uploading deck.");
+    } finally {
+      setUploadingDeck(false);
+    }
+  };
+
+  const handleOpenUploadedDeck = async (pitchId: string) => {
+    try {
+      const res = await fetch(`/api/v1/pitches/${pitchId}/deck`);
+      const json = (await res.json()) as {
+        ok?: boolean;
+        data?: { url?: string };
+        error?: { message?: string };
+      };
+      if (!res.ok || !json.ok || !json.data?.url) {
+        toast.error(json.error?.message || "Unable to open pitch deck.");
+        return;
+      }
+      window.open(json.data.url, "_blank", "noopener,noreferrer");
+    } catch {
+      toast.error("Network error opening deck.");
+    }
+  };
 
   const fetchPitches = React.useCallback(async (scope: PitchTab, q: string) => {
     setLoading(true);
@@ -138,6 +188,7 @@ export function PitchingView({ currentUserId, initialSavedIds }: PitchingViewPro
           pitchType,
           visibility,
           deckUrl: deckUrl.trim() || null,
+          deckStoragePath,
           videoUrl: videoUrl.trim() || null,
           scheduledAt: scheduledLocal ? new Date(scheduledLocal).toISOString() : null,
           status: "published",
@@ -158,6 +209,8 @@ export function PitchingView({ currentUserId, initialSavedIds }: PitchingViewPro
       setSolution("");
       setHelpNeeded("");
       setDeckUrl("");
+      setDeckStoragePath(null);
+      setDeckFileName(null);
       setVideoUrl("");
       setScheduledLocal("");
       setTab("mine");
@@ -364,6 +417,24 @@ export function PitchingView({ currentUserId, initialSavedIds }: PitchingViewPro
                 />
               </label>
               <label className="space-y-1 text-xs font-medium text-[var(--muted)] sm:col-span-2">
+                Upload Pitch Deck PDF / Image (private storage, max 10 MB — optional)
+                <div className="flex flex-wrap items-center gap-3 rounded-xl border border-dashed border-[var(--border)] bg-[var(--surface-2)]/40 px-3 py-2.5">
+                  <FileUp className="h-4 w-4 text-lime shrink-0" />
+                  <input
+                    type="file"
+                    accept=".pdf,.png,.jpg,.jpeg,.webp"
+                    disabled={uploadingDeck}
+                    onChange={(e) => void handleDeckUpload(e.target.files?.[0] ?? null)}
+                    className="text-xs text-[var(--fg)] file:mr-3 file:rounded-lg file:border-0 file:bg-lime/15 file:px-3 file:py-1 file:text-xs file:font-semibold file:text-lime hover:file:bg-lime/25 cursor-pointer"
+                  />
+                  {uploadingDeck ? (
+                    <span className="text-[11px] text-lime">Uploading securely...</span>
+                  ) : deckFileName ? (
+                    <span className="text-[11px] text-success">Attached: {deckFileName}</span>
+                  ) : null}
+                </div>
+              </label>
+              <label className="space-y-1 text-xs font-medium text-[var(--muted)] sm:col-span-2">
                 Optional Live Session Date &amp; Time
                 <input
                   type="datetime-local"
@@ -504,6 +575,17 @@ export function PitchingView({ currentUserId, initialSavedIds }: PitchingViewPro
                   ) : null}
 
                   <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-[var(--border)]/60 pt-4">
+                    {pitch.deck_storage_path ? (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => void handleOpenUploadedDeck(pitch.id)}
+                      >
+                        <FileUp className="h-3.5 w-3.5" />
+                        Uploaded Deck
+                      </Button>
+                    ) : null}
                     {pitch.deck_url ? (
                       <Button asChild variant="outline" size="sm">
                         <a href={pitch.deck_url} target="_blank" rel="noopener noreferrer">
