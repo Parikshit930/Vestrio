@@ -1,5 +1,6 @@
 import { apiError, apiOk, enforceRateLimit, isValidUuid } from "@/lib/api/response";
 import { requireSession } from "@/lib/auth/session";
+import { createServiceRoleClient } from "@/lib/supabase/server";
 import { BadRequestError, ForbiddenError, NotFoundError, mapDatabaseError } from "@/lib/errors";
 
 export const dynamic = "force-dynamic";
@@ -45,9 +46,51 @@ export async function GET(
     if (wsErr) throw mapDatabaseError(wsErr);
     if (!workspace) throw new NotFoundError("Workspace not found.");
 
+    // Ensure a linked private team_group conversation exists and includes every workspace member
+    let teamConversationId: string | null = null;
+    const admin = createServiceRoleClient();
+    if (admin) {
+      const { data: existingConv } = await admin
+        .from("conversations")
+        .select("id")
+        .eq("workspace_id", id)
+        .eq("type", "team_group")
+        .order("created_at", { ascending: true })
+        .limit(1)
+        .maybeSingle();
+
+      if (existingConv) {
+        teamConversationId = existingConv.id;
+      } else {
+        const { data: createdConv } = await admin
+          .from("conversations")
+          .insert({
+            type: "team_group",
+            title: `${workspace.name} Team Chat`,
+            workspace_id: id,
+            created_by: session.userId,
+          })
+          .select("id")
+          .single();
+        teamConversationId = createdConv?.id ?? null;
+      }
+
+      if (teamConversationId && members && members.length > 0) {
+        await admin.from("conversation_members").upsert(
+          members.map((m) => ({
+            conversation_id: teamConversationId,
+            user_id: m.user_id,
+          })),
+          { onConflict: "conversation_id,user_id", ignoreDuplicates: true },
+        );
+      }
+    }
+
     return apiOk({
       workspace,
       myRole: membership.role,
+      currentUserId: session.userId,
+      teamConversationId,
       members: members ?? [],
       tasks: tasks ?? [],
       milestones: milestones ?? [],

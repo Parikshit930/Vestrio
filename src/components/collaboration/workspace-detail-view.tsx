@@ -2,12 +2,13 @@
 
 import * as React from "react";
 import { toast } from "sonner";
-import { Plus, Loader2, CheckCircle2, Flag, Trash2, Megaphone } from "lucide-react";
+import { Plus, Loader2, CheckCircle2, Flag, Trash2, Megaphone, MessageSquare, LayoutGrid } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { TeamChatPanel } from "@/components/collaboration/team-chat-panel";
 import { formatDate, formatRelativeDate, humanizeEnum } from "@/lib/utils/format";
 
 const TASK_COLUMNS = [
@@ -43,6 +44,8 @@ interface AnnouncementRow {
 interface WorkspaceData {
   workspace: { id: string; name: string; description: string };
   myRole: string;
+  currentUserId: string;
+  teamConversationId: string | null;
   members: Array<{ user_id: string; role: string; title: string; profiles: { full_name: string } | null }>;
   tasks: TaskRow[];
   milestones: MilestoneRow[];
@@ -51,6 +54,7 @@ interface WorkspaceData {
 }
 
 export function WorkspaceDetailView({ workspaceId }: { workspaceId: string }) {
+  const [tab, setTab] = React.useState<"board" | "chat">("board");
   const [data, setData] = React.useState<WorkspaceData | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
@@ -188,9 +192,12 @@ export function WorkspaceDetailView({ workspaceId }: { workspaceId: string }) {
   const completedCount = data.tasks.filter((t) => t.status === "completed").length;
   const pct = data.tasks.length > 0 ? Math.round((completedCount / data.tasks.length) * 100) : 0;
   const isAdmin = data.myRole === "owner" || data.myRole === "admin";
+  const memberNames = Object.fromEntries(
+    data.members.map((m) => [m.user_id, m.profiles?.full_name || "Member"]),
+  );
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
           <Badge variant="lime">{humanizeEnum(data.myRole)}</Badge>
@@ -205,6 +212,39 @@ export function WorkspaceDetailView({ workspaceId }: { workspaceId: string }) {
         </div>
       </div>
 
+      {/* Workspace Tabs: Board & Overview | Team Chat */}
+      <div className="inline-flex rounded-xl border border-[var(--border)] bg-[var(--surface)] p-1">
+        <button
+          type="button"
+          onClick={() => setTab("board")}
+          className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+            tab === "board" ? "bg-lime text-[#071112]" : "text-[var(--muted)] hover:text-[var(--fg)]"
+          }`}
+        >
+          <LayoutGrid className="h-3.5 w-3.5" />
+          Board &amp; Overview
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab("chat")}
+          className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+            tab === "chat" ? "bg-lime text-[#071112]" : "text-[var(--muted)] hover:text-[var(--fg)]"
+          }`}
+        >
+          <MessageSquare className="h-3.5 w-3.5" />
+          Team Chat
+        </button>
+      </div>
+
+      {tab === "chat" ? (
+        <TeamChatPanel
+          conversationId={data.teamConversationId}
+          currentUserId={data.currentUserId}
+          workspaceName={data.workspace.name}
+          memberNames={memberNames}
+        />
+      ) : (
+        <>
       {/* Quick add task */}
       <Card>
         <CardContent className="p-4">
@@ -409,6 +449,8 @@ export function WorkspaceDetailView({ workspaceId }: { workspaceId: string }) {
           </CardContent>
         </Card>
       </div>
+        </>
+      )}
     </div>
   );
 }

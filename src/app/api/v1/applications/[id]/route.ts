@@ -105,6 +105,39 @@ export async function PATCH(
           ],
           { onConflict: "workspace_id,user_id" },
         );
+
+        // Ensure team group chat exists and includes both founder & new member
+        let { data: teamConv } = await admin
+          .from("conversations")
+          .select("id")
+          .eq("workspace_id", ws.id)
+          .eq("type", "team_group")
+          .limit(1)
+          .maybeSingle();
+
+        if (!teamConv) {
+          const { data: createdConv } = await admin
+            .from("conversations")
+            .insert({
+              type: "team_group",
+              title: `${startup.name} Team Chat`,
+              workspace_id: ws.id,
+              created_by: startup.owner_id,
+            })
+            .select("id")
+            .single();
+          teamConv = createdConv;
+        }
+
+        if (teamConv) {
+          await admin.from("conversation_members").upsert(
+            [
+              { conversation_id: teamConv.id, user_id: startup.owner_id },
+              { conversation_id: teamConv.id, user_id: app.applicant_id },
+            ],
+            { onConflict: "conversation_id,user_id", ignoreDuplicates: true },
+          );
+        }
       }
 
       await admin.from("notifications").insert({

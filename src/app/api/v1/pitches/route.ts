@@ -91,7 +91,14 @@ export async function GET(request: Request) {
     }
     if (industry) query = query.eq("industry", industry);
     if (stage) query = query.eq("stage", stage);
-    if (q) query = query.textSearch("title", q, { type: "websearch", config: "english" });
+    if (q) {
+      const safeQ = q.replace(/[%_,()]/g, "");
+      if (safeQ) {
+        query = query.or(
+          `startup_name.ilike.%${safeQ}%,title.ilike.%${safeQ}%,one_liner.ilike.%${safeQ}%,industry.ilike.%${safeQ}%`,
+        );
+      }
+    }
 
     query =
       scope === "upcoming"

@@ -27,6 +27,7 @@ interface MessageItem {
   sender_id: string;
   body: string;
   created_at: string;
+  profiles?: { full_name?: string | null } | Array<{ full_name?: string | null }> | null;
 }
 
 export function MessagesView({ currentUserId }: { currentUserId: string }) {
@@ -41,19 +42,24 @@ export function MessagesView({ currentUserId }: { currentUserId: string }) {
   const [sending, setSending] = React.useState(false);
 
   React.useEffect(() => {
+    let active = true;
     fetch("/api/v1/conversations")
       .then((r) => r.json())
       .then((json) => {
+        if (!active) return;
         if (json.ok) {
           const list = (json.data || []) as ConversationItem[];
           setConversations(list);
-          if (!selectedId && list.length > 0 && list[0]) {
-            setSelectedId(list[0].id);
-          }
+          setSelectedId((prev) => prev || list[0]?.id || null);
         }
       })
-      .finally(() => setLoadingList(false));
-  }, [selectedId]);
+      .finally(() => {
+        if (active) setLoadingList(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   React.useEffect(() => {
     if (!selectedId) return;
@@ -117,6 +123,15 @@ export function MessagesView({ currentUserId }: { currentUserId: string }) {
     return other?.profiles?.full_name || "Direct message";
   };
 
+  const selectedConv = conversations.find((c) => c.id === selectedId) ?? null;
+
+  const getSenderName = (msg: MessageItem) => {
+    const prof = Array.isArray(msg.profiles) ? msg.profiles[0] : msg.profiles;
+    if (prof?.full_name) return prof.full_name;
+    const member = selectedConv?.conversation_members.find((m) => m.user_id === msg.sender_id);
+    return member?.profiles?.full_name || "Member";
+  };
+
   if (loadingList) {
     return (
       <div className="flex items-center justify-center py-16 text-sm text-[var(--muted)]">
@@ -174,8 +189,13 @@ export function MessagesView({ currentUserId }: { currentUserId: string }) {
               return (
                 <div
                   key={msg.id}
-                  className={`flex ${mine ? "justify-end" : "justify-start"}`}
+                  className={`flex flex-col ${mine ? "items-end" : "items-start"}`}
                 >
+                  {!mine && selectedConv?.type === "team_group" ? (
+                    <span className="mb-1 px-1 text-[10px] font-semibold text-lime">
+                      {getSenderName(msg)}
+                    </span>
+                  ) : null}
                   <div
                     className={`max-w-[78%] rounded-2xl px-4 py-2.5 text-sm ${
                       mine
