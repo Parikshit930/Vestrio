@@ -5,20 +5,26 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   LayoutDashboard,
+  Compass,
   Rocket,
-  Users,
+  Briefcase,
+  MessageSquare,
+  Megaphone,
+  Video,
+  Bell,
+  Bookmark,
   Sparkles,
   FileText,
   UserPlus,
-  MessageSquare,
-  Briefcase,
-  Bell,
   Settings,
+  HelpCircle,
   Shield,
   LogOut,
   Menu,
   X,
   Plus,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from "lucide-react";
 import { VestrioLogo } from "@/components/brand/vestrio-logo";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
@@ -38,30 +44,45 @@ interface AppShellProps {
   };
 }
 
-const APP_LINKS = [
+const PRIMARY_LINKS = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/explore", label: "Explore", icon: Compass },
   { href: "/startups", label: "Startups", icon: Rocket },
-  { href: "/builders", label: "Builders", icon: Users },
+  { href: "/workspaces", label: "My Teams", icon: Briefcase },
+  { href: "/messages", label: "Messages", icon: MessageSquare },
+  { href: "/pitching", label: "Pitching", icon: Megaphone },
+  { href: "/meetings", label: "Meetings", icon: Video },
+  { href: "/notifications", label: "Notifications", icon: Bell },
+] as const;
+
+const SECONDARY_LINKS = [
+  { href: "/saved", label: "Saved", icon: Bookmark },
   { href: "/matches", label: "Matches", icon: Sparkles },
   { href: "/applications", label: "Applications", icon: FileText },
   { href: "/connections", label: "Connections", icon: UserPlus },
-  { href: "/messages", label: "Messages", icon: MessageSquare },
-  { href: "/workspaces", label: "Workspaces", icon: Briefcase },
-  { href: "/notifications", label: "Notifications", icon: Bell },
   { href: "/settings", label: "Settings", icon: Settings },
+  { href: "/help", label: "Help Centre", icon: HelpCircle },
+] as const;
+
+const MOBILE_BOTTOM_LINKS = [
+  { href: "/dashboard", label: "Home", icon: LayoutDashboard },
+  { href: "/explore", label: "Explore", icon: Compass },
+  { href: "/workspaces", label: "Teams", icon: Briefcase },
+  { href: "/pitching", label: "Pitching", icon: Megaphone },
+  { href: "/messages", label: "Chat", icon: MessageSquare },
 ] as const;
 
 export function AppShell({ children, user }: AppShellProps) {
   const pathname = usePathname();
   const router = useRouter();
   const [sidebarOpen, setSidebarOpen] = React.useState(false);
+  const [collapsed, setCollapsed] = React.useState(false);
 
   const handleLogout = async () => {
     const supabase = createBrowserSupabaseClient();
     if (supabase) {
       await supabase.auth.signOut({ scope: "local" });
     }
-    // Notify service worker to clear any cached assets safely on logout
     if ("serviceWorker" in navigator && navigator.serviceWorker.controller) {
       navigator.serviceWorker.controller.postMessage({ type: "CLEAR_CACHES" });
     }
@@ -74,100 +95,162 @@ export function AppShell({ children, user }: AppShellProps) {
     router.refresh();
   };
 
-  const navContent = (
+  const renderLink = (
+    item: { href: string; label: string; icon: React.ComponentType<{ className?: string }> },
+    isCollapsed: boolean,
+  ) => {
+    const Icon = item.icon;
+    const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+    const isNotif = item.href === "/notifications";
+    const unread = user.unreadNotifications ?? 0;
+
+    return (
+      <Link
+        key={item.href}
+        href={item.href}
+        title={isCollapsed ? item.label : undefined}
+        onClick={() => setSidebarOpen(false)}
+        className={cn(
+          "flex items-center rounded-xl py-2 text-sm font-medium transition-colors",
+          isCollapsed ? "justify-center px-2" : "justify-between px-3",
+          active
+            ? "bg-lime/15 text-lime"
+            : "text-[var(--muted)] hover:bg-[var(--surface-2)] hover:text-[var(--fg)]",
+        )}
+      >
+        <span className={cn("flex items-center", isCollapsed ? "gap-0" : "gap-3")}>
+          <Icon className="h-4 w-4 shrink-0" />
+          {!isCollapsed ? <span>{item.label}</span> : null}
+        </span>
+        {!isCollapsed && isNotif && unread > 0 ? (
+          <span className="rounded-full bg-lime px-2 py-0.5 text-[10px] font-bold text-obsidian">
+            {unread}
+          </span>
+        ) : null}
+      </Link>
+    );
+  };
+
+  const buildNavContent = (isCollapsed: boolean, isMobileDrawer: boolean) => (
     <div className="flex h-full flex-col">
-      <div className="flex h-16 items-center justify-between border-b border-[var(--border)] px-5">
+      <div
+        className={cn(
+          "flex h-16 items-center border-b border-[var(--border)]",
+          isCollapsed ? "justify-center px-2" : "justify-between px-4",
+        )}
+      >
         <Link href="/dashboard" onClick={handleBrandRefresh} className="focus-visible:rounded-lg">
-          <VestrioLogo size="sm" />
+          <VestrioLogo size="sm" showText={!isCollapsed} />
         </Link>
-        <button
-          type="button"
-          className="rounded-lg p-1 text-[var(--muted)] hover:bg-[var(--surface-2)] lg:hidden"
-          onClick={() => setSidebarOpen(false)}
-          aria-label="Close navigation"
-        >
-          <X className="h-5 w-5" />
-        </button>
+        {isMobileDrawer ? (
+          <button
+            type="button"
+            className="rounded-lg p-1 text-[var(--muted)] hover:bg-[var(--surface-2)]"
+            onClick={() => setSidebarOpen(false)}
+            aria-label="Close navigation"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        ) : (
+          !isCollapsed && (
+            <button
+              type="button"
+              onClick={() => setCollapsed(true)}
+              aria-label="Collapse sidebar"
+              title="Collapse sidebar"
+              className="rounded-lg p-1.5 text-[var(--muted)] hover:bg-[var(--surface-2)] hover:text-[var(--fg)] cursor-pointer"
+            >
+              <PanelLeftClose className="h-4 w-4" />
+            </button>
+          )
+        )}
       </div>
 
+      {isCollapsed && !isMobileDrawer ? (
+        <div className="flex justify-center pt-2">
+          <button
+            type="button"
+            onClick={() => setCollapsed(false)}
+            aria-label="Expand sidebar"
+            title="Expand sidebar"
+            className="rounded-lg p-1.5 text-[var(--muted)] hover:bg-[var(--surface-2)] hover:text-[var(--fg)] cursor-pointer"
+          >
+            <PanelLeftOpen className="h-4 w-4" />
+          </button>
+        </div>
+      ) : null}
+
       <div className="p-3">
-        <Button asChild variant="lime" size="sm" className="w-full justify-center">
+        <Button
+          asChild
+          variant="lime"
+          size={isCollapsed ? "icon" : "sm"}
+          className={cn(isCollapsed ? "mx-auto flex" : "w-full justify-center")}
+          title={isCollapsed ? "Add Startup" : undefined}
+        >
           <Link href="/startups/new" onClick={() => setSidebarOpen(false)}>
             <Plus className="h-4 w-4" />
-            New Startup
+            {!isCollapsed ? <span>Add Startup</span> : null}
           </Link>
         </Button>
       </div>
 
-      <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-2" aria-label="Workspace navigation">
-        {APP_LINKS.map((item) => {
-          const Icon = item.icon;
-          const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
-          const isNotif = item.href === "/notifications";
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              onClick={() => setSidebarOpen(false)}
-              className={cn(
-                "flex items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
-                active
-                  ? "bg-lime/15 text-lime"
-                  : "text-[var(--muted)] hover:bg-[var(--surface-2)] hover:text-[var(--fg)]",
-              )}
-            >
-              <span className="flex items-center gap-3">
-                <Icon className="h-4 w-4 shrink-0" />
-                <span>{item.label}</span>
-              </span>
-              {isNotif && (user.unreadNotifications ?? 0) > 0 ? (
-                <span className="rounded-full bg-lime px-2 py-0.5 text-[10px] font-bold text-obsidian">
-                  {user.unreadNotifications}
-                </span>
-              ) : null}
-            </Link>
-          );
-        })}
+      <nav className="flex-1 space-y-0.5 overflow-y-auto px-3 py-1" aria-label="Workspace navigation">
+        {PRIMARY_LINKS.map((item) => renderLink(item, isCollapsed))}
+
+        <div className="my-3 border-t border-[var(--border)]/70" />
+        {!isCollapsed ? (
+          <p className="px-3 pb-1 font-mono text-[10px] font-semibold uppercase tracking-widest text-[var(--muted)]/80">
+            More
+          </p>
+        ) : null}
+        {SECONDARY_LINKS.map((item) => renderLink(item, isCollapsed))}
 
         {user.isStaff ? (
           <Link
             href="/admin"
+            title={isCollapsed ? "Admin Console" : undefined}
             onClick={() => setSidebarOpen(false)}
             className={cn(
-              "mt-4 flex items-center gap-3 rounded-xl border border-warning/30 px-3 py-2.5 text-sm font-medium transition-colors",
+              "mt-3 flex items-center rounded-xl border border-warning/30 py-2 text-sm font-medium transition-colors",
+              isCollapsed ? "justify-center px-2" : "gap-3 px-3",
               pathname.startsWith("/admin")
                 ? "bg-warning/15 text-warning"
                 : "text-warning/85 hover:bg-warning/10",
             )}
           >
             <Shield className="h-4 w-4 shrink-0" />
-            <span>Admin Console</span>
+            {!isCollapsed ? <span>Admin Console</span> : null}
           </Link>
         ) : null}
       </nav>
 
-      <div className="border-t border-[var(--border)] p-4">
-        <div className="flex items-center gap-3">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface-2)] text-xs font-bold text-lime">
+      <div className="border-t border-[var(--border)] p-3">
+        <div className={cn("flex items-center", isCollapsed ? "justify-center" : "gap-3 px-1")}>
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface-2)] text-[11px] font-bold text-lime">
             {getInitials(user.fullName || user.email)}
           </div>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold text-[var(--fg)]">
-              {user.fullName || "Vestrio Member"}
-            </p>
-            <p className="truncate text-xs text-[var(--muted)]">{user.email || "Signed in"}</p>
-          </div>
+          {!isCollapsed ? (
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-xs font-semibold text-[var(--fg)]">
+                {user.fullName || "Vestrio Member"}
+              </p>
+              <p className="truncate text-[11px] text-[var(--muted)]">{user.email || "Signed in"}</p>
+            </div>
+          ) : null}
         </div>
-        <div className="mt-3 flex items-center gap-2">
+        <div className={cn("mt-2.5 flex items-center gap-1.5", isCollapsed ? "flex-col" : "")}>
           <Button
             type="button"
             variant="outline"
-            size="sm"
+            size={isCollapsed ? "icon" : "sm"}
             onClick={handleLogout}
-            className="flex-1"
+            title="Sign out"
+            aria-label="Sign out"
+            className={cn(!isCollapsed && "flex-1")}
           >
             <LogOut className="h-3.5 w-3.5" />
-            Sign out
+            {!isCollapsed ? <span>Sign out</span> : null}
           </Button>
           <ThemeToggle />
         </div>
@@ -177,20 +260,25 @@ export function AppShell({ children, user }: AppShellProps) {
 
   return (
     <div className="flex min-h-dvh bg-[var(--bg)]">
-      {/* Desktop sidebar */}
-      <aside className="hidden w-64 shrink-0 border-r border-[var(--border)] bg-[var(--surface)] backdrop-blur-md lg:block lg:sticky lg:top-0 lg:h-dvh">
-        {navContent}
+      {/* Collapsible desktop sidebar */}
+      <aside
+        className={cn(
+          "hidden shrink-0 border-r border-[var(--border)] bg-[var(--surface)] backdrop-blur-md transition-[width] duration-200 ease-out lg:sticky lg:top-0 lg:block lg:h-dvh",
+          collapsed ? "w-[72px]" : "w-64",
+        )}
+      >
+        {buildNavContent(collapsed, false)}
       </aside>
 
-      {/* Mobile drawer */}
+      {/* Mobile slide-out drawer */}
       {sidebarOpen ? (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div
             className="fixed inset-0 bg-black/60 backdrop-blur-xs"
             onClick={() => setSidebarOpen(false)}
           />
-          <aside className="relative z-10 w-72 max-w-[85vw] border-r border-[var(--border)] bg-[var(--surface)]">
-            {navContent}
+          <aside className="relative z-10 w-72 max-w-[85vw] border-r border-[var(--border)] bg-[var(--surface-solid)]">
+            {buildNavContent(false, true)}
           </aside>
         </div>
       ) : null}
@@ -222,9 +310,33 @@ export function AppShell({ children, user }: AppShellProps) {
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+        <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-24 pt-6 sm:px-6 lg:px-8 lg:py-8">
           {children}
         </main>
+
+        {/* Mobile bottom navigation bar */}
+        <nav
+          aria-label="Mobile quick navigation"
+          className="glass-nav fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-[var(--border)] px-1 py-1.5 lg:hidden"
+        >
+          {MOBILE_BOTTOM_LINKS.map((item) => {
+            const Icon = item.icon;
+            const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={cn(
+                  "flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[10px] font-semibold transition-colors",
+                  active ? "text-lime" : "text-[var(--muted)] hover:text-[var(--fg)]",
+                )}
+              >
+                <Icon className="h-4 w-4" />
+                <span>{item.label}</span>
+              </Link>
+            );
+          })}
+        </nav>
       </div>
     </div>
   );

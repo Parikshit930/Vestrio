@@ -13,7 +13,7 @@ function preprocessOptionalUrl(raw: unknown): unknown {
   return trimmed;
 }
 
-const optionalHttpsUrl = z.preprocess(
+export const optionalHttpsUrl = z.preprocess(
   preprocessOptionalUrl,
   z.string().max(500).refine(isSafeHttpsUrl, "Must be a valid https:// URL").nullable().optional(),
 ).transform((v) => v ?? null);

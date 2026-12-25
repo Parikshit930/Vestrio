@@ -23,6 +23,9 @@ const PRIVATE_PATH_PREFIXES = [
   "/notifications",
   "/settings",
   "/admin",
+  "/pitching",
+  "/meetings",
+  "/saved",
   "/startups/new",
 ];
 
