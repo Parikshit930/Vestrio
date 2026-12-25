@@ -1,0 +1,43 @@
+# ==============================================================================
+# VESTRIO — Local Development Stack (PostgreSQL 16 + Redis 7)
+# Blueprint only — requires Docker Desktop installed locally.
+# Does NOT touch or replace your live Supabase Mumbai project.
+# ==============================================================================
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: vestrio-local-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: vestrio_dev
+      POSTGRES_USER: vestrio
+      POSTGRES_PASSWORD: ${LOCAL_POSTGRES_PASSWORD:-change_me_local_only}
+    ports:
+      - "127.0.0.1:54322:5432"
+    volumes:
+      - vestrio_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vestrio -d vestrio_dev"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: vestrio-local-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
+    ports:
+      - "127.0.0.1:6379:6379"
+    volumes:
+      - vestrio_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  vestrio_pg_data:
+  vestrio_redis_data:

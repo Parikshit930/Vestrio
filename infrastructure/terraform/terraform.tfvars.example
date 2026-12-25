@@ -1,0 +1,9 @@
+# Copy to terraform.tfvars (gitignored) — NEVER commit real project IDs/secrets if private.
+project_id                  = "your-vestrio-gcp-staging-project"
+region                      = "asia-south1"
+environment                 = "staging"
+container_image             = "asia-south1-docker.pkg.dev/your-vestrio-gcp-staging-project/vestrio/web@sha256:REPLACE_WITH_REAL_DIGEST"
+min_instances               = 0
+max_instances               = 10
+container_concurrency       = 40
+security_log_retention_days = 365
