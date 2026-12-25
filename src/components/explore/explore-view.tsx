@@ -40,7 +40,8 @@ interface OpportunityRow {
   role_type: string;
   required_skills: string[];
   compensation_model: string;
-  hours_per_week: number | null;
+  expected_hours_per_week: number | null;
+  openings_count: number;
   startups?: { name?: string; industry?: string; stage?: string; work_arrangement?: string } | null;
 }
 
@@ -273,7 +274,7 @@ export function ExploreView() {
                 </div>
                 <div className="mt-auto flex items-center justify-between pt-4">
                   <span className="text-xs text-[var(--muted)]">
-                    {o.hours_per_week ? `${o.hours_per_week} hrs/wk` : "Flexible commitment"}
+                    {o.expected_hours_per_week ? `${o.expected_hours_per_week} hrs/wk` : "Flexible commitment"}
                   </span>
                   <Button asChild variant="outline" size="sm">
                     <Link href={`/startups/${o.startup_id}`}>

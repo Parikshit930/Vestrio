@@ -15,7 +15,7 @@ export async function GET(request: Request) {
     const { data, error } = await supabase
       .from("startup_positions")
       .select(
-        "id, startup_id, title, role_type, description, required_skills, experience_level, hours_per_week, compensation_model, headcount, filled_count, is_open, created_at, startups!inner(id, name, industry, stage, work_arrangement, status, visibility)",
+        "id, startup_id, title, role_type, description, required_skills, experience_level, expected_hours_per_week, compensation_model, openings_count, filled_count, is_open, created_at, startups!inner(id, name, industry, stage, work_arrangement, status, visibility)",
       )
       .eq("is_open", true)
       .eq("startups.status", "published")
