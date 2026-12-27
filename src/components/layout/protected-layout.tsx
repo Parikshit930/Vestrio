@@ -1,5 +1,7 @@
+import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { AppShell } from "@/components/layout/app-shell";
+import { LiveActivityProvider } from "@/components/providers/live-activity-provider";
 import { getOptionalSession, isStaffRole } from "@/lib/auth/session";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
@@ -21,16 +23,23 @@ export async function ProtectedLayout({ children }: { children: React.ReactNode 
   }
 
   return (
-    <AppShell
-      user={{
-        fullName: session.profile?.full_name || "Vestrio Member",
-        email: session.email,
-        avatarUrl: session.profile?.avatar_url ?? null,
-        isStaff: isStaffRole(session.roles),
-        unreadNotifications,
-      }}
-    >
-      {children}
-    </AppShell>
+    <Suspense fallback={null}>
+      <LiveActivityProvider
+        userId={session.userId}
+        initialUnreadNotifications={unreadNotifications}
+      >
+        <AppShell
+          user={{
+            fullName: session.profile?.full_name || "Vestrio Member",
+            email: session.email,
+            avatarUrl: session.profile?.avatar_url ?? null,
+            isStaff: isStaffRole(session.roles),
+            unreadNotifications,
+          }}
+        >
+          {children}
+        </AppShell>
+      </LiveActivityProvider>
+    </Suspense>
   );
 }

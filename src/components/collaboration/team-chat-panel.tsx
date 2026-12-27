@@ -3,12 +3,10 @@
 import * as React from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { ExternalLink, Loader2, Send, MessageSquare, ShieldCheck, Trash2 } from "lucide-react";
-import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { ExternalLink, Loader2, Send, MessageSquare, ShieldCheck, Trash2, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
-import { formatRelativeDate } from "@/lib/utils/format";
+import { formatRelativeDate, getInitials } from "@/lib/utils/format";
 
 interface ChatMessage {
   id: string;
@@ -33,6 +31,7 @@ export function TeamChatPanel({
 }: TeamChatPanelProps) {
   const [messages, setMessages] = React.useState<ChatMessage[]>([]);
   const [loading, setLoading] = React.useState(Boolean(conversationId));
+  const [showMembers, setShowMembers] = React.useState(false);
   const [draft, setDraft] = React.useState("");
   const [sending, setSending] = React.useState(false);
   const bottomRef = React.useRef<HTMLDivElement | null>(null);
@@ -45,7 +44,7 @@ export function TeamChatPanel({
         setMessages(json.data);
       }
     } catch {
-      // ignore transient poll hiccup
+      // ignore transient hiccup
     } finally {
       setLoading(false);
     }
@@ -68,7 +67,6 @@ export function TeamChatPanel({
         if (active) setLoading(false);
       });
 
-    // Realtime broadcasts only encrypted envelopes; re-fetch decrypted messages via HTTPS.
     const supabase = createBrowserSupabaseClient();
     const channel = supabase
       ? supabase
@@ -85,7 +83,7 @@ export function TeamChatPanel({
               if (refreshTimer) window.clearTimeout(refreshTimer);
               refreshTimer = window.setTimeout(() => {
                 if (active) void loadDecrypted(conversationId);
-              }, 120);
+              }, 100);
             },
           )
           .subscribe()
@@ -143,13 +141,13 @@ export function TeamChatPanel({
 
   if (!conversationId) {
     return (
-      <Card className="glass-card p-8 text-center">
+      <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface-solid)] p-8 text-center">
         <MessageSquare className="mx-auto h-7 w-7 text-lime" />
         <h3 className="mt-3 font-display text-lg font-semibold">Team Chat Unavailable</h3>
         <p className="mt-1 text-sm text-[var(--muted)]">
           Refresh the page to initialize your private encrypted workspace chat room.
         </p>
-      </Card>
+      </div>
     );
   }
 
@@ -158,39 +156,65 @@ export function TeamChatPanel({
     return prof?.full_name || memberNames[msg.sender_id] || "Team Member";
   };
 
+  const memberEntries = Object.entries(memberNames);
+
   return (
-    <Card className="glass-card flex h-[540px] flex-col overflow-hidden">
-      <div className="flex items-center justify-between border-b border-[var(--border)] px-5 py-3.5">
-        <div className="flex items-center gap-2">
-          <ShieldCheck className="h-4 w-4 text-lime" />
-          <div>
-            <h2 className="font-display text-sm font-semibold">{workspaceName} Team Chat</h2>
-            <p className="text-[11px] text-[var(--muted)]">
-              Team members only · AES-256-GCM encrypted
-            </p>
+    <div className="flex h-[540px] flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface-solid)]">
+      <div className="flex items-center justify-between border-b border-[var(--border)] px-4 py-3">
+        <div className="flex items-center gap-2 min-w-0">
+          <ShieldCheck className="h-4 w-4 text-lime shrink-0" />
+          <div className="min-w-0">
+            <h2 className="truncate font-display text-sm font-semibold">{workspaceName} Team Chat</h2>
+            <p className="text-[11px] text-[var(--muted)]">Team only · AES-256-GCM</p>
           </div>
         </div>
-        <Button asChild variant="outline" size="sm">
-          <Link href={`/messages?c=${conversationId}`}>
-            <ExternalLink className="h-3.5 w-3.5" />
-            Open in Chat Hub
-          </Link>
-        </Button>
+        <div className="flex items-center gap-1">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            onClick={() => setShowMembers((v) => !v)}
+            aria-label="Team members"
+            title="Team members"
+          >
+            <Users className="h-4 w-4" />
+          </Button>
+          <Button asChild variant="ghost" size="icon" title="Open in Chat Hub">
+            <Link href={`/messages?c=${conversationId}`} aria-label="Open in Chat Hub">
+              <ExternalLink className="h-4 w-4" />
+            </Link>
+          </Button>
+        </div>
       </div>
 
-      <div className="flex-1 space-y-3 overflow-y-auto p-4 sm:p-5">
+      {showMembers ? (
+        <div className="flex flex-wrap gap-2 border-b border-[var(--border)] bg-[var(--surface-2)]/30 px-4 py-2.5">
+          {memberEntries.map(([uid, name]) => (
+            <Link
+              key={uid}
+              href={`/people/${uid}`}
+              className="inline-flex items-center gap-1.5 rounded-full bg-[var(--surface-2)] px-2.5 py-1 text-xs font-medium text-[var(--fg)] hover:text-lime transition-colors"
+            >
+              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-lime/20 text-[9px] font-bold text-lime">
+                {getInitials(name)}
+              </span>
+              {name}
+            </Link>
+          ))}
+        </div>
+      ) : null}
+
+      <div className="flex-1 space-y-2.5 overflow-y-auto px-4 py-4">
         {loading ? (
           <div className="flex h-full items-center justify-center text-sm text-[var(--muted)]">
             <Loader2 className="mr-2 h-4 w-4 animate-spin text-lime" />
-            Decrypting team messages...
+            Loading messages...
           </div>
         ) : messages.length === 0 ? (
           <div className="flex h-full flex-col items-center justify-center text-center">
-            <MessageSquare className="h-8 w-8 text-lime/60" />
-            <p className="mt-3 text-sm font-medium text-[var(--fg)]">No messages yet</p>
-            <p className="mt-1 max-w-xs text-xs text-[var(--muted)]">
-              Every message here is encrypted with AES-256-GCM and visible only to your team members.
-            </p>
+            <MessageSquare className="h-7 w-7 text-lime/60" />
+            <p className="mt-2.5 text-sm font-medium">No messages yet</p>
+            <p className="mt-1 text-xs text-[var(--muted)]">Encrypted and visible only to your team.</p>
           </div>
         ) : (
           messages.map((msg) => {
@@ -198,24 +222,23 @@ export function TeamChatPanel({
             return (
               <div key={msg.id} className={`group flex flex-col ${mine ? "items-end" : "items-start"}`}>
                 {!mine ? (
-                  <span className="mb-1 px-1 text-[10px] font-semibold text-lime">
+                  <Link
+                    href={`/people/${msg.sender_id}`}
+                    className="mb-0.5 px-1 text-[10px] font-semibold text-lime hover:underline"
+                  >
                     {resolveSender(msg)}
-                  </span>
+                  </Link>
                 ) : null}
-                <div className={`flex items-end gap-1.5 ${mine ? "flex-row-reverse" : "flex-row"}`}>
+                <div className={`flex items-end gap-1 ${mine ? "flex-row-reverse" : "flex-row"}`}>
                   <div
-                    className={`max-w-[80%] rounded-2xl px-4 py-2.5 text-sm ${
+                    className={`max-w-[82%] rounded-2xl px-3.5 py-2 text-sm leading-relaxed ${
                       mine
-                        ? "bg-lime text-[#071112]"
-                        : "border border-[var(--border)] bg-[var(--surface-2)] text-[var(--fg)]"
+                        ? "bg-lime text-[#071112] rounded-br-sm"
+                        : "bg-[var(--surface-2)] text-[var(--fg)] rounded-bl-sm"
                     }`}
                   >
                     <p className="whitespace-pre-wrap break-words">{msg.body}</p>
-                    <p
-                      className={`mt-1 text-[10px] ${
-                        mine ? "text-[#071112]/70" : "text-[var(--muted)]"
-                      }`}
-                    >
+                    <p className={`mt-0.5 text-[10px] ${mine ? "text-[#071112]/65" : "text-[var(--muted)]"}`}>
                       {formatRelativeDate(msg.created_at)}
                     </p>
                   </div>
@@ -224,7 +247,7 @@ export function TeamChatPanel({
                       type="button"
                       onClick={() => void deleteMessage(msg.id)}
                       aria-label="Delete message"
-                      className="rounded-lg p-1 text-[var(--muted)] opacity-0 transition-opacity hover:text-danger group-hover:opacity-100 cursor-pointer"
+                      className="rounded p-1 text-[var(--muted)] opacity-0 transition-opacity hover:text-danger group-hover:opacity-100 cursor-pointer"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -237,18 +260,26 @@ export function TeamChatPanel({
         <div ref={bottomRef} />
       </div>
 
-      <form onSubmit={sendMessage} className="flex gap-2 border-t border-[var(--border)] p-3">
-        <Input
+      <form onSubmit={sendMessage} className="flex items-center gap-2 border-t border-[var(--border)] px-3 py-2.5">
+        <input
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           placeholder={`Message ${workspaceName}...`}
           maxLength={4000}
           aria-label="Team chat message"
+          className="h-10 flex-1 rounded-full bg-[var(--surface-2)]/80 px-4 text-sm text-[var(--fg)] placeholder:text-[var(--muted)] focus:outline-none focus:ring-1 focus:ring-lime"
         />
-        <Button type="submit" variant="lime" disabled={sending || !draft.trim()}>
+        <Button
+          type="submit"
+          variant="lime"
+          size="icon"
+          className="h-10 w-10 rounded-full shrink-0"
+          disabled={sending || !draft.trim()}
+          aria-label="Send message"
+        >
           {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
         </Button>
       </form>
-    </Card>
+    </div>
   );
 }

@@ -29,13 +29,14 @@ const ERROR_MESSAGES: Record<string, string> = {
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string; error?: string }>;
+  searchParams: Promise<{ next?: string; error?: string; switch?: string }>;
 }) {
   const session = await getOptionalSession();
   const params = await searchParams;
   const safeNext = sanitizeRedirectPath(params.next, "/");
+  const isSwitch = params.switch === "1";
 
-  if (session) {
+  if (session && !isSwitch) {
     redirect(session.profile?.onboarding_completed ? safeNext : "/onboarding");
   }
 
@@ -56,12 +57,16 @@ export default async function LoginPage({
         <ThemeToggle />
       </header>
 
-      <main className="vestrio-grid vestrio-glow relative flex flex-1 items-center justify-center px-4 pb-10 pt-2 sm:py-8">
+      <main className="vestrio-grid vestrio-glow relative flex flex-1 flex-col items-center justify-center gap-4 px-4 pb-10 pt-2 sm:py-8">
         <VestrioAuthExperience
           nextPath={safeNext}
           initialError={errorMsg}
           supabaseConfigured={configured}
         />
+        <p className="max-w-sm text-center text-[11px] leading-relaxed text-[var(--muted)]">
+          Using 2 accounts at the same time on 1 laptop? Open the second account in an{" "}
+          <strong className="text-[var(--fg)]">Incognito / Private window</strong> or another browser profile.
+        </p>
       </main>
     </div>
   );

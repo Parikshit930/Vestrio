@@ -25,10 +25,13 @@ import {
   Plus,
   PanelLeftClose,
   PanelLeftOpen,
+  Repeat2,
+  BellRing,
 } from "lucide-react";
 import { VestrioLogo } from "@/components/brand/vestrio-logo";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { Button } from "@/components/ui/button";
+import { useLiveActivity } from "@/components/providers/live-activity-provider";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils/cn";
 import { getInitials } from "@/lib/utils/format";
@@ -49,10 +52,10 @@ const PRIMARY_LINKS = [
   { href: "/explore", label: "Explore", icon: Compass },
   { href: "/startups", label: "Startups", icon: Rocket },
   { href: "/workspaces", label: "My Teams", icon: Briefcase },
-  { href: "/messages", label: "Messages", icon: MessageSquare },
+  { href: "/messages", label: "Chat", icon: MessageSquare },
   { href: "/pitching", label: "Pitching", icon: Megaphone },
   { href: "/meetings", label: "Meetings", icon: Video },
-  { href: "/notifications", label: "Notifications", icon: Bell },
+  { href: "/notifications", label: "Alerts", icon: Bell },
 ] as const;
 
 const SECONDARY_LINKS = [
@@ -77,8 +80,19 @@ export function AppShell({ children, user }: AppShellProps) {
   const router = useRouter();
   const [sidebarOpen, setSidebarOpen] = React.useState(false);
   const [collapsed, setCollapsed] = React.useState(false);
+  const {
+    unreadNotifications,
+    unreadMessages,
+    clearMessageBadge,
+    alertPermission,
+    requestBrowserAlerts,
+  } = useLiveActivity();
 
-  const handleLogout = async () => {
+  React.useEffect(() => {
+    if (pathname === "/messages") clearMessageBadge();
+  }, [pathname, clearMessageBadge]);
+
+  const handleLogout = async (redirectTo = "/") => {
     const supabase = createBrowserSupabaseClient();
     if (supabase) {
       await supabase.auth.signOut({ scope: "local" });
@@ -86,7 +100,7 @@ export function AppShell({ children, user }: AppShellProps) {
     if ("serviceWorker" in navigator && navigator.serviceWorker.controller) {
       navigator.serviceWorker.controller.postMessage({ type: "CLEAR_CACHES" });
     }
-    router.replace("/");
+    router.replace(redirectTo);
     router.refresh();
   };
 
@@ -101,8 +115,12 @@ export function AppShell({ children, user }: AppShellProps) {
   ) => {
     const Icon = item.icon;
     const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
-    const isNotif = item.href === "/notifications";
-    const unread = user.unreadNotifications ?? 0;
+    const badgeCount =
+      item.href === "/notifications"
+        ? unreadNotifications
+        : item.href === "/messages"
+          ? unreadMessages
+          : 0;
 
     return (
       <Link
@@ -111,7 +129,7 @@ export function AppShell({ children, user }: AppShellProps) {
         title={isCollapsed ? item.label : undefined}
         onClick={() => setSidebarOpen(false)}
         className={cn(
-          "flex items-center rounded-xl py-2 text-sm font-medium transition-colors",
+          "relative flex items-center rounded-xl py-2 text-sm font-medium transition-colors",
           isCollapsed ? "justify-center px-2" : "justify-between px-3",
           active
             ? "bg-lime/15 text-lime"
@@ -122,10 +140,14 @@ export function AppShell({ children, user }: AppShellProps) {
           <Icon className="h-4 w-4 shrink-0" />
           {!isCollapsed ? <span>{item.label}</span> : null}
         </span>
-        {!isCollapsed && isNotif && unread > 0 ? (
-          <span className="rounded-full bg-lime px-2 py-0.5 text-[10px] font-bold text-obsidian">
-            {unread}
-          </span>
+        {badgeCount > 0 ? (
+          isCollapsed ? (
+            <span className="absolute right-2 top-1.5 h-2 w-2 rounded-full bg-lime" />
+          ) : (
+            <span className="rounded-full bg-lime px-2 py-0.5 text-[10px] font-bold text-[#071112]">
+              {badgeCount > 99 ? "99+" : badgeCount}
+            </span>
+          )
         ) : null}
       </Link>
     );
@@ -226,8 +248,19 @@ export function AppShell({ children, user }: AppShellProps) {
       </nav>
 
       <div className="border-t border-[var(--border)] p-3">
+        {!isCollapsed && alertPermission === "default" ? (
+          <button
+            type="button"
+            onClick={() => void requestBrowserAlerts()}
+            className="mb-2.5 flex w-full items-center justify-center gap-1.5 rounded-xl bg-lime/12 px-2.5 py-1.5 text-[11px] font-semibold text-lime transition-colors hover:bg-lime/20 cursor-pointer"
+          >
+            <BellRing className="h-3.5 w-3.5" />
+            Enable live tab pop-ups
+          </button>
+        ) : null}
+
         <div className={cn("flex items-center", isCollapsed ? "justify-center" : "gap-3 px-1")}>
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface-2)] text-[11px] font-bold text-lime">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-lime/15 text-[11px] font-bold text-lime">
             {getInitials(user.fullName || user.email)}
           </div>
           {!isCollapsed ? (
@@ -244,13 +277,23 @@ export function AppShell({ children, user }: AppShellProps) {
             type="button"
             variant="outline"
             size={isCollapsed ? "icon" : "sm"}
-            onClick={handleLogout}
-            title="Sign out"
-            aria-label="Sign out"
+            onClick={() => void handleLogout("/login?switch=1")}
+            title="Switch account"
+            aria-label="Switch account"
             className={cn(!isCollapsed && "flex-1")}
           >
+            <Repeat2 className="h-3.5 w-3.5" />
+            {!isCollapsed ? <span>Switch</span> : null}
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            onClick={() => void handleLogout("/")}
+            title="Sign out"
+            aria-label="Sign out"
+          >
             <LogOut className="h-3.5 w-3.5" />
-            {!isCollapsed ? <span>Sign out</span> : null}
           </Button>
           <ThemeToggle />
         </div>
@@ -263,7 +306,7 @@ export function AppShell({ children, user }: AppShellProps) {
       {/* Collapsible desktop sidebar */}
       <aside
         className={cn(
-          "hidden shrink-0 border-r border-[var(--border)] bg-[var(--surface)] backdrop-blur-md transition-[width] duration-200 ease-out lg:sticky lg:top-0 lg:block lg:h-dvh",
+          "hidden shrink-0 border-r border-[var(--border)] bg-[var(--surface-solid)] transition-[width] duration-150 ease-out lg:sticky lg:top-0 lg:block lg:h-dvh",
           collapsed ? "w-[72px]" : "w-64",
         )}
       >
@@ -274,7 +317,7 @@ export function AppShell({ children, user }: AppShellProps) {
       {sidebarOpen ? (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div
-            className="fixed inset-0 bg-black/60 backdrop-blur-xs"
+            className="fixed inset-0 bg-black/60"
             onClick={() => setSidebarOpen(false)}
           />
           <aside className="relative z-10 w-72 max-w-[85vw] border-r border-[var(--border)] bg-[var(--surface-solid)]">
@@ -301,10 +344,25 @@ export function AppShell({ children, user }: AppShellProps) {
             </Link>
           </div>
           <div className="flex items-center gap-1">
+            {alertPermission === "default" ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={() => void requestBrowserAlerts()}
+                aria-label="Enable live pop-up alerts"
+                title="Enable live pop-up alerts"
+              >
+                <BellRing className="h-4 w-4 text-lime" />
+              </Button>
+            ) : null}
             <ThemeToggle />
-            <Button asChild variant="ghost" size="icon" aria-label="Notifications">
+            <Button asChild variant="ghost" size="icon" aria-label="Notifications" className="relative">
               <Link href="/notifications">
                 <Bell className="h-4 w-4" />
+                {unreadNotifications > 0 ? (
+                  <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-lime" />
+                ) : null}
               </Link>
             </Button>
           </div>
@@ -322,16 +380,22 @@ export function AppShell({ children, user }: AppShellProps) {
           {MOBILE_BOTTOM_LINKS.map((item) => {
             const Icon = item.icon;
             const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+            const badge = item.href === "/messages" ? unreadMessages : 0;
             return (
               <Link
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  "flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[10px] font-semibold transition-colors",
+                  "relative flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[10px] font-semibold transition-colors",
                   active ? "text-lime" : "text-[var(--muted)] hover:text-[var(--fg)]",
                 )}
               >
-                <Icon className="h-4 w-4" />
+                <span className="relative">
+                  <Icon className="h-4 w-4" />
+                  {badge > 0 ? (
+                    <span className="absolute -right-1.5 -top-1 h-2 w-2 rounded-full bg-lime" />
+                  ) : null}
+                </span>
                 <span>{item.label}</span>
               </Link>
             );

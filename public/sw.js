@@ -26,6 +26,7 @@ const PRIVATE_PATH_PREFIXES = [
   "/pitching",
   "/meetings",
   "/saved",
+  "/people",
   "/startups/new",
 ];
 

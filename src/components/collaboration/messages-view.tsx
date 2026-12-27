@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import {
@@ -17,10 +18,7 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 import { formatRelativeDate, getInitials } from "@/lib/utils/format";
@@ -61,14 +59,15 @@ export function MessagesView({ currentUserId }: { currentUserId: string }) {
   const [encryptionMode, setEncryptionMode] = React.useState<string>("aes-256-gcm");
   const [selectedId, setSelectedId] = React.useState<string | null>(initialConvId);
   const [mobileShowChat, setMobileShowChat] = React.useState(Boolean(initialConvId));
+  const [showMembers, setShowMembers] = React.useState(false);
   const [messages, setMessages] = React.useState<MessageItem[]>([]);
   const [loadingMsgs, setLoadingMsgs] = React.useState(false);
   const [draft, setDraft] = React.useState("");
   const [msgSearch, setMsgSearch] = React.useState("");
+  const [showSearch, setShowSearch] = React.useState(false);
   const [loadingList, setLoadingList] = React.useState(true);
   const [sending, setSending] = React.useState(false);
 
-  // "+ New Chat / Group" modal state
   const [showNewChat, setShowNewChat] = React.useState(false);
   const [newChatMode, setNewChatMode] = React.useState<"direct" | "group">("direct");
   const [groupTitle, setGroupTitle] = React.useState("");
@@ -135,7 +134,7 @@ export function MessagesView({ currentUserId }: { currentUserId: string }) {
         setMessages(json.data);
       }
     } catch {
-      // Ignore transient refresh error during realtime sync
+      // ignore transient sync hiccup
     } finally {
       setLoadingMsgs(false);
     }
@@ -145,6 +144,7 @@ export function MessagesView({ currentUserId }: { currentUserId: string }) {
     if (!selectedId) return;
     let active = true;
     let refreshTimer: number | null = null;
+
     const timer = window.setTimeout(() => {
       if (active) {
         setLoadingMsgs(true);
@@ -152,8 +152,6 @@ export function MessagesView({ currentUserId }: { currentUserId: string }) {
       }
     }, msgSearch ? 220 : 0);
 
-    // Realtime acts as an encrypted change trigger: we re-fetch decrypted messages
-    // over authenticated HTTPS so plaintext never travels inside Realtime broadcasts.
     const supabase = createBrowserSupabaseClient();
     const channel = supabase
       ? supabase
@@ -170,7 +168,7 @@ export function MessagesView({ currentUserId }: { currentUserId: string }) {
               if (refreshTimer) window.clearTimeout(refreshTimer);
               refreshTimer = window.setTimeout(() => {
                 if (active) void fetchMessages(selectedId, msgSearch);
-              }, 120);
+              }, 100);
             },
           )
           .subscribe()
@@ -190,7 +188,6 @@ export function MessagesView({ currentUserId }: { currentUserId: string }) {
     }
   }, [messages.length, msgSearch]);
 
-  // Directory search inside "+ New Chat"
   React.useEffect(() => {
     if (!showNewChat) return;
     let active = true;
@@ -199,12 +196,10 @@ export function MessagesView({ currentUserId }: { currentUserId: string }) {
       fetch(`/api/v1/conversations/directory${qs}`)
         .then((r) => r.json())
         .then((json: { ok?: boolean; data?: DirectoryMember[] }) => {
-          if (active && json.ok && Array.isArray(json.data)) {
-            setDirectory(json.data);
-          }
+          if (active && json.ok && Array.isArray(json.data)) setDirectory(json.data);
         })
         .catch(() => {});
-    }, 200);
+    }, 180);
     return () => {
       active = false;
       window.clearTimeout(t);
@@ -221,11 +216,7 @@ export function MessagesView({ currentUserId }: { currentUserId: string }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ body: draft.trim() }),
       });
-      const json = (await res.json()) as {
-        ok?: boolean;
-        data?: MessageItem;
-        error?: { message?: string };
-      };
+      const json = (await res.json()) as { ok?: boolean; data?: MessageItem; error?: { message?: string } };
       if (!res.ok || !json.ok || !json.data) {
         toast.error(json.error?.message || "Could not send message.");
         return;
@@ -239,14 +230,10 @@ export function MessagesView({ currentUserId }: { currentUserId: string }) {
 
   const deleteMessage = async (messageId: string) => {
     if (!selectedId) return;
-    const res = await fetch(`/api/v1/conversations/${selectedId}/messages/${messageId}`, {
-      method: "DELETE",
-    });
+    const res = await fetch(`/api/v1/conversations/${selectedId}/messages/${messageId}`, { method: "DELETE" });
     if (res.ok) {
       setMessages((prev) => prev.filter((m) => m.id !== messageId));
       toast.success("Message deleted.");
-    } else {
-      toast.error("Could not delete message.");
     }
   };
 
@@ -275,7 +262,7 @@ export function MessagesView({ currentUserId }: { currentUserId: string }) {
   const createGroup = async (e: React.FormEvent) => {
     e.preventDefault();
     if (groupTitle.trim().length < 2 || selectedGroupIds.length === 0) {
-      toast.error("Enter a group name and choose at least one member.");
+      toast.error("Enter a group name and select at least one member.");
       return;
     }
     setCreatingChat(true);
@@ -283,18 +270,14 @@ export function MessagesView({ currentUserId }: { currentUserId: string }) {
       const res = await fetch("/api/v1/conversations", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          type: "group",
-          title: groupTitle.trim(),
-          memberIds: selectedGroupIds,
-        }),
+        body: JSON.stringify({ type: "group", title: groupTitle.trim(), memberIds: selectedGroupIds }),
       });
       const json = (await res.json()) as { ok?: boolean; data?: { id?: string }; error?: { message?: string } };
       if (!res.ok || !json.ok || !json.data?.id) {
         toast.error(json.error?.message || "Unable to create group.");
         return;
       }
-      toast.success("Encrypted group created!");
+      toast.success("Private group created.");
       setShowNewChat(false);
       setGroupTitle("");
       setSelectedGroupIds([]);
@@ -326,8 +309,7 @@ export function MessagesView({ currentUserId }: { currentUserId: string }) {
 
   const renderConvButton = (conv: ConversationItem) => {
     const active = selectedId === conv.id;
-    const Icon =
-      conv.type === "community" ? Globe : conv.type === "team_group" || conv.type === "group" ? Users : Lock;
+    const Icon = conv.type === "community" ? Globe : conv.type === "direct" ? Lock : Users;
     return (
       <button
         key={conv.id}
@@ -335,22 +317,24 @@ export function MessagesView({ currentUserId }: { currentUserId: string }) {
         onClick={() => {
           setSelectedId(conv.id);
           setMsgSearch("");
+          setShowSearch(false);
+          setShowMembers(false);
           setMobileShowChat(true);
         }}
-        className={`flex w-full items-center gap-3 px-4 py-3 text-left transition-colors cursor-pointer ${
-          active ? "bg-lime/15 text-[var(--fg)]" : "hover:bg-[var(--surface-2)]/60"
+        className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors cursor-pointer ${
+          active ? "bg-lime/14 text-[var(--fg)]" : "hover:bg-[var(--surface-2)]/60"
         }`}
       >
         <span
-          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border ${
-            active ? "border-lime/40 bg-lime/20 text-lime" : "border-[var(--border)] bg-[var(--surface-2)] text-[var(--muted)]"
+          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${
+            active ? "bg-lime/20 text-lime" : "bg-[var(--surface-2)] text-[var(--muted)]"
           }`}
         >
           <Icon className="h-4 w-4" />
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-2">
-            <span className="truncate font-display text-sm font-semibold">{getTitle(conv)}</span>
+            <span className="truncate text-sm font-semibold">{getTitle(conv)}</span>
             {conv.last_message_at ? (
               <span className="shrink-0 text-[10px] text-[var(--muted)]">
                 {formatRelativeDate(conv.last_message_at)}
@@ -359,12 +343,12 @@ export function MessagesView({ currentUserId }: { currentUserId: string }) {
           </div>
           <p className="truncate text-[11px] text-[var(--muted)]">
             {conv.type === "community"
-              ? "Open to all Vestrio members"
+              ? "Open lounge"
               : conv.type === "team_group"
-                ? `Private team · ${conv.memberCount ?? conv.conversation_members.length} members`
+                ? `Team · ${conv.memberCount ?? conv.conversation_members.length} members`
                 : conv.type === "group"
-                  ? `Private group · ${conv.memberCount ?? conv.conversation_members.length} members`
-                  : "Private direct chat"}
+                  ? `Group · ${conv.memberCount ?? conv.conversation_members.length} members`
+                  : "Direct message"}
           </p>
         </div>
       </button>
@@ -375,79 +359,69 @@ export function MessagesView({ currentUserId }: { currentUserId: string }) {
     return (
       <div className="flex items-center justify-center py-16 text-sm text-[var(--muted)]">
         <Loader2 className="mr-2 h-5 w-5 animate-spin text-lime" />
-        Opening Vestrio Encrypted Chat...
+        Loading chat...
       </div>
     );
   }
 
   return (
-    <div className="space-y-4">
-      {/* Subtle Encryption Engine Status Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <span
-          title="Messages are encrypted in transit (HTTPS) and at rest using AES-256-GCM with per-room HKDF-SHA256 derived keys."
-          className="glass-pill inline-flex items-center gap-2 rounded-full px-3 py-1 text-[11px] font-semibold text-lime"
-        >
+    <div className="space-y-3">
+      {/* Minimal clean header strip (no heavy nested boxes) */}
+      <div className="flex items-center justify-between gap-3">
+        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-lime">
           <ShieldCheck className="h-3.5 w-3.5" />
-          Vestrio Chat Engine · {encryptionMode === "aes-256-gcm" ? "AES-256-GCM Encrypted" : "HTTPS Protected"}
+          {encryptionMode === "aes-256-gcm" ? "AES-256-GCM Encrypted" : "HTTPS Protected"}
         </span>
         <Button type="button" variant="lime" size="sm" onClick={() => setShowNewChat((v) => !v)}>
           {showNewChat ? <X className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
-          {showNewChat ? "Close" : "New Chat / Group"}
+          {showNewChat ? "Close" : "New Chat"}
         </Button>
       </div>
 
-      {/* Inline "+ New Chat / Group" Creator */}
+      {/* Inline New Chat / Group picker */}
       {showNewChat ? (
-        <Card className="glass-card p-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="inline-flex rounded-xl border border-[var(--border)] bg-[var(--surface-2)]/50 p-1">
-              <button
-                type="button"
-                onClick={() => setNewChatMode("direct")}
-                className={`rounded-lg px-3 py-1 text-xs font-semibold cursor-pointer ${
-                  newChatMode === "direct" ? "bg-lime text-[#071112]" : "text-[var(--muted)]"
-                }`}
-              >
-                Direct Message
-              </button>
-              <button
-                type="button"
-                onClick={() => setNewChatMode("group")}
-                className={`rounded-lg px-3 py-1 text-xs font-semibold cursor-pointer ${
-                  newChatMode === "group" ? "bg-lime text-[#071112]" : "text-[var(--muted)]"
-                }`}
-              >
-                Private Group
-              </button>
+        <div className="rounded-2xl bg-[var(--surface-solid)] p-4 border border-[var(--border)] space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="inline-flex rounded-lg bg-[var(--surface-2)]/70 p-0.5">
+              {(["direct", "group"] as const).map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => setNewChatMode(m)}
+                  className={`rounded-md px-3 py-1 text-xs font-semibold cursor-pointer ${
+                    newChatMode === m ? "bg-lime text-[#071112]" : "text-[var(--muted)]"
+                  }`}
+                >
+                  {m === "direct" ? "Direct" : "New Group"}
+                </button>
+              ))}
             </div>
-            <Input
+            <input
               value={dirQuery}
               onChange={(e) => setDirQuery(e.target.value)}
-              placeholder="Search members..."
-              className="h-9 w-full sm:w-64"
+              placeholder="Search people..."
+              className="h-8 w-full rounded-lg bg-[var(--surface-2)]/70 px-3 text-xs text-[var(--fg)] focus:outline-none focus:ring-1 focus:ring-lime sm:w-56"
             />
           </div>
 
           {newChatMode === "group" ? (
-            <form onSubmit={createGroup} className="mt-4 flex flex-col gap-3 sm:flex-row">
-              <Input
+            <form onSubmit={createGroup} className="flex flex-col gap-2 sm:flex-row">
+              <input
                 value={groupTitle}
                 onChange={(e) => setGroupTitle(e.target.value)}
-                placeholder="Private group name (e.g. Founders Circle)"
-                className="flex-1"
+                placeholder="Group name..."
+                className="h-9 flex-1 rounded-lg bg-[var(--surface-2)]/70 px-3 text-sm text-[var(--fg)] focus:outline-none focus:ring-1 focus:ring-lime"
               />
-              <Button type="submit" variant="lime" disabled={creatingChat || selectedGroupIds.length === 0}>
-                {creatingChat ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-                Create Group ({selectedGroupIds.length})
+              <Button type="submit" variant="lime" size="sm" disabled={creatingChat || selectedGroupIds.length === 0}>
+                Create ({selectedGroupIds.length})
               </Button>
             </form>
           ) : null}
 
-          <div className="mt-4 grid max-h-56 gap-2 overflow-y-auto sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid max-h-48 gap-1.5 overflow-y-auto sm:grid-cols-2 lg:grid-cols-3">
             {directory.length === 0 ? (
-              <p className="col-span-full py-4 text-center text-xs text-[var(--muted)]">
-                No other discoverable members found yet. Invite your teammates to join Vestrio!
+              <p className="col-span-full py-3 text-center text-xs text-[var(--muted)]">
+                No other members found yet.
               </p>
             ) : (
               directory.map((m) => {
@@ -458,18 +432,14 @@ export function MessagesView({ currentUserId }: { currentUserId: string }) {
                     type="button"
                     disabled={creatingChat}
                     onClick={() => {
-                      if (newChatMode === "direct") {
-                        void startDirect(m.id);
-                      } else {
+                      if (newChatMode === "direct") void startDirect(m.id);
+                      else
                         setSelectedGroupIds((prev) =>
                           prev.includes(m.id) ? prev.filter((id) => id !== m.id) : [...prev, m.id],
                         );
-                      }
                     }}
-                    className={`flex items-center gap-2.5 rounded-xl border p-2.5 text-left transition-colors cursor-pointer ${
-                      checked
-                        ? "border-lime bg-lime/15"
-                        : "border-[var(--border)] bg-[var(--surface-2)]/40 hover:border-lime/40"
+                    className={`flex items-center gap-2.5 rounded-xl p-2 text-left transition-colors cursor-pointer ${
+                      checked ? "bg-lime/20" : "hover:bg-[var(--surface-2)]/70"
                     }`}
                   >
                     <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-lime/15 text-[11px] font-bold text-lime">
@@ -477,75 +447,60 @@ export function MessagesView({ currentUserId }: { currentUserId: string }) {
                     </span>
                     <div className="min-w-0">
                       <p className="truncate text-xs font-semibold">{m.full_name || m.username || "Member"}</p>
-                      <p className="truncate text-[10px] text-[var(--muted)]">{m.headline || "Vestrio Builder"}</p>
+                      <p className="truncate text-[10px] text-[var(--muted)]">{m.headline || "Builder"}</p>
                     </div>
                   </button>
                 );
               })
             )}
           </div>
-        </Card>
+        </div>
       ) : null}
 
       {conversations.length === 0 ? (
         <EmptyState
           icon={<MessageSquare className="h-6 w-6" />}
-          title="No chat rooms available yet"
-          description="Create a team workspace or start a direct chat to begin messaging securely."
+          title="No chats yet"
+          description="Create a team or start a direct message to collaborate."
         />
       ) : (
-        <Card className="glass-card grid h-[640px] overflow-hidden md:grid-cols-3">
-          {/* Left Room Sidebar */}
-          <div
-            className={`flex flex-col border-r border-[var(--border)] ${
-              mobileShowChat ? "hidden md:flex" : "flex"
-            }`}
-          >
-            <div className="flex-1 overflow-y-auto">
+        /* Single flat borderless-interior split pane (Linear / Slack feel, zero box soup) */
+        <div className="grid h-[calc(100dvh-230px)] min-h-[480px] max-h-[720px] overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface-solid)] md:grid-cols-[280px_1fr]">
+          {/* Room Sidebar */}
+          <div className={`flex flex-col border-r border-[var(--border)] p-2 ${mobileShowChat ? "hidden md:flex" : "flex"}`}>
+            <div className="flex-1 space-y-4 overflow-y-auto px-1 py-1">
               {communityRooms.length > 0 ? (
                 <div>
-                  <p className="px-4 pb-1 pt-3 font-mono text-[10px] font-semibold uppercase tracking-widest text-lime">
-                    Open Lounge
+                  <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-widest text-lime/90">
+                    Lounge
                   </p>
-                  <div className="divide-y divide-[var(--border)]/50">
-                    {communityRooms.map(renderConvButton)}
-                  </div>
+                  <div className="space-y-0.5">{communityRooms.map(renderConvButton)}</div>
                 </div>
               ) : null}
-
               {teamRooms.length > 0 ? (
                 <div>
-                  <p className="border-t border-[var(--border)] px-4 pb-1 pt-3 font-mono text-[10px] font-semibold uppercase tracking-widest text-lime">
-                    My Teams (Private)
+                  <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-widest text-lime/90">
+                    Teams
                   </p>
-                  <div className="divide-y divide-[var(--border)]/50">
-                    {teamRooms.map(renderConvButton)}
-                  </div>
+                  <div className="space-y-0.5">{teamRooms.map(renderConvButton)}</div>
                 </div>
               ) : null}
-
               {directAndGroupRooms.length > 0 ? (
                 <div>
-                  <p className="border-t border-[var(--border)] px-4 pb-1 pt-3 font-mono text-[10px] font-semibold uppercase tracking-widest text-[var(--muted)]">
-                    Direct &amp; Groups
+                  <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-widest text-[var(--muted)]">
+                    Messages
                   </p>
-                  <div className="divide-y divide-[var(--border)]/50">
-                    {directAndGroupRooms.map(renderConvButton)}
-                  </div>
+                  <div className="space-y-0.5">{directAndGroupRooms.map(renderConvButton)}</div>
                 </div>
               ) : null}
             </div>
           </div>
 
-          {/* Right Active Conversation */}
-          <div
-            className={`flex min-w-0 flex-col md:col-span-2 ${
-              mobileShowChat ? "flex" : "hidden md:flex"
-            }`}
-          >
+          {/* Active Chat Column */}
+          <div className={`relative flex min-w-0 flex-col ${mobileShowChat ? "flex" : "hidden md:flex"}`}>
             {selectedConv ? (
               <>
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] px-4 py-3">
+                <div className="flex items-center justify-between gap-2 border-b border-[var(--border)] px-4 py-3">
                   <div className="flex min-w-0 items-center gap-2">
                     <Button
                       type="button"
@@ -558,76 +513,112 @@ export function MessagesView({ currentUserId }: { currentUserId: string }) {
                       <ArrowLeft className="h-4 w-4" />
                     </Button>
                     <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <h2 className="truncate font-display text-sm font-bold">{getTitle(selectedConv)}</h2>
-                        <Badge variant={selectedConv.type === "community" ? "lime" : "muted"}>
-                          {selectedConv.type === "community"
-                            ? "All Members"
-                            : selectedConv.type === "team_group"
-                              ? "Team Only"
-                              : selectedConv.type === "group"
-                                ? "Private Group"
-                                : "Private DM"}
-                        </Badge>
-                      </div>
+                      <h2 className="truncate font-display text-sm font-bold">{getTitle(selectedConv)}</h2>
+                      <p className="text-[11px] text-[var(--muted)]">
+                        {selectedConv.type === "community"
+                          ? "All Vestrio members"
+                          : selectedConv.type === "team_group"
+                            ? "Private team members only"
+                            : selectedConv.type === "group"
+                              ? "Private group"
+                              : "Private direct chat"}
+                      </p>
                     </div>
                   </div>
-                  <div className="relative w-36 sm:w-48">
-                    <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--muted)]" />
-                    <input
-                      type="search"
-                      value={msgSearch}
-                      onChange={(e) => setMsgSearch(e.target.value)}
-                      placeholder="Search chat..."
+                  <div className="flex items-center gap-1">
+                    {showSearch ? (
+                      <input
+                        autoFocus
+                        type="search"
+                        value={msgSearch}
+                        onChange={(e) => setMsgSearch(e.target.value)}
+                        placeholder="Search..."
+                        className="h-8 w-32 rounded-lg bg-[var(--surface-2)]/80 px-2.5 text-xs text-[var(--fg)] focus:outline-none focus:ring-1 focus:ring-lime sm:w-44"
+                      />
+                    ) : null}
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => {
+                        setShowSearch((v) => !v);
+                        if (showSearch) setMsgSearch("");
+                      }}
                       aria-label="Search messages"
-                      className="h-8 w-full rounded-lg border border-[var(--border)] bg-[var(--surface-2)]/60 pl-8 pr-2 text-xs text-[var(--fg)] focus:border-lime focus:outline-none"
-                    />
+                    >
+                      <Search className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => setShowMembers((v) => !v)}
+                      aria-label="View members"
+                      title="View members"
+                    >
+                      <Users className="h-4 w-4" />
+                    </Button>
                   </div>
                 </div>
 
-                <div className="flex-1 space-y-3 overflow-y-auto p-4">
+                {/* Collapsible Members List (click any member to view full profile!) */}
+                {showMembers ? (
+                  <div className="flex flex-wrap gap-2 border-b border-[var(--border)] bg-[var(--surface-2)]/30 px-4 py-2.5">
+                    {selectedConv.conversation_members.map((m) => (
+                      <Link
+                        key={m.user_id}
+                        href={`/people/${m.user_id}`}
+                        className="inline-flex items-center gap-1.5 rounded-full bg-[var(--surface-2)] px-2.5 py-1 text-xs font-medium text-[var(--fg)] hover:text-lime transition-colors"
+                      >
+                        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-lime/20 text-[9px] font-bold text-lime">
+                          {getInitials(m.profiles?.full_name || "M")}
+                        </span>
+                        {m.profiles?.full_name || "Member"}
+                      </Link>
+                    ))}
+                  </div>
+                ) : null}
+
+                {/* Messages Stream */}
+                <div className="flex-1 space-y-2.5 overflow-y-auto px-4 py-4">
                   {loadingMsgs ? (
                     <div className="flex h-full items-center justify-center text-xs text-[var(--muted)]">
                       <Loader2 className="mr-2 h-4 w-4 animate-spin text-lime" />
-                      Decrypting messages...
+                      Loading messages...
                     </div>
                   ) : messages.length === 0 ? (
                     <div className="flex h-full flex-col items-center justify-center text-center">
-                      <ShieldCheck className="h-8 w-8 text-lime/60" />
-                      <p className="mt-3 text-sm font-medium text-[var(--fg)]">
-                        {msgSearch ? "No matching messages found" : "Start the conversation"}
+                      <ShieldCheck className="h-7 w-7 text-lime/60" />
+                      <p className="mt-2.5 text-sm font-medium">
+                        {msgSearch ? "No matching messages" : "Say hello"}
                       </p>
-                      <p className="mt-1 max-w-xs text-xs text-[var(--muted)]">
-                        Every message in this room is encrypted with AES-256-GCM before storage.
+                      <p className="mt-1 text-xs text-[var(--muted)]">
+                        Messages are encrypted with AES-256-GCM.
                       </p>
                     </div>
                   ) : (
                     messages.map((msg) => {
                       const mine = msg.sender_id === currentUserId;
                       return (
-                        <div
-                          key={msg.id}
-                          className={`group flex flex-col ${mine ? "items-end" : "items-start"}`}
-                        >
+                        <div key={msg.id} className={`group flex flex-col ${mine ? "items-end" : "items-start"}`}>
                           {!mine && selectedConv.type !== "direct" ? (
-                            <span className="mb-1 px-1 text-[10px] font-semibold text-lime">
+                            <Link
+                              href={`/people/${msg.sender_id}`}
+                              className="mb-0.5 px-1 text-[10px] font-semibold text-lime hover:underline"
+                            >
                               {getSenderName(msg)}
-                            </span>
+                            </Link>
                           ) : null}
-                          <div className={`flex items-end gap-1.5 ${mine ? "flex-row-reverse" : "flex-row"}`}>
+                          <div className={`flex items-end gap-1 ${mine ? "flex-row-reverse" : "flex-row"}`}>
                             <div
-                              className={`max-w-[78%] rounded-2xl px-4 py-2.5 text-sm shadow-sm ${
+                              className={`max-w-[82%] rounded-2xl px-3.5 py-2 text-sm leading-relaxed ${
                                 mine
-                                  ? "bg-lime text-[#071112]"
-                                  : "border border-[var(--border)] bg-[var(--surface-2)] text-[var(--fg)]"
+                                  ? "bg-lime text-[#071112] rounded-br-sm"
+                                  : "bg-[var(--surface-2)] text-[var(--fg)] rounded-bl-sm"
                               }`}
                             >
                               <p className="whitespace-pre-wrap break-words">{msg.body}</p>
-                              <p
-                                className={`mt-1 text-[10px] ${
-                                  mine ? "text-[#071112]/70" : "text-[var(--muted)]"
-                                }`}
-                              >
+                              <p className={`mt-0.5 text-[10px] ${mine ? "text-[#071112]/65" : "text-[var(--muted)]"}`}>
                                 {formatRelativeDate(msg.created_at)}
                               </p>
                             </div>
@@ -636,7 +627,7 @@ export function MessagesView({ currentUserId }: { currentUserId: string }) {
                                 type="button"
                                 onClick={() => void deleteMessage(msg.id)}
                                 aria-label="Delete message"
-                                className="rounded-lg p-1 text-[var(--muted)] opacity-0 transition-opacity hover:text-danger group-hover:opacity-100 cursor-pointer"
+                                className="rounded p-1 text-[var(--muted)] opacity-0 transition-opacity hover:text-danger group-hover:opacity-100 cursor-pointer"
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
                               </button>
@@ -649,22 +640,34 @@ export function MessagesView({ currentUserId }: { currentUserId: string }) {
                   <div ref={bottomRef} />
                 </div>
 
-                <form onSubmit={sendMessage} className="flex gap-2 border-t border-[var(--border)] p-3">
-                  <Input
+                {/* Single clean borderless composer */}
+                <form
+                  onSubmit={sendMessage}
+                  className="flex items-center gap-2 border-t border-[var(--border)] px-3 py-2.5"
+                >
+                  <input
                     value={draft}
                     onChange={(e) => setDraft(e.target.value)}
                     placeholder={`Message ${getTitle(selectedConv)}...`}
                     maxLength={4000}
                     aria-label="Message body"
+                    className="h-10 flex-1 rounded-full bg-[var(--surface-2)]/80 px-4 text-sm text-[var(--fg)] placeholder:text-[var(--muted)] focus:outline-none focus:ring-1 focus:ring-lime"
                   />
-                  <Button type="submit" variant="lime" disabled={sending || !draft.trim()}>
+                  <Button
+                    type="submit"
+                    variant="lime"
+                    size="icon"
+                    className="h-10 w-10 rounded-full shrink-0"
+                    disabled={sending || !draft.trim()}
+                    aria-label="Send message"
+                  >
                     {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
                   </Button>
                 </form>
               </>
             ) : null}
           </div>
-        </Card>
+        </div>
       )}
     </div>
   );

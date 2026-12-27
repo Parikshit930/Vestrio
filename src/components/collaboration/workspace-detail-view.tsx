@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { toast } from "sonner";
 import { Plus, Loader2, CheckCircle2, Flag, Trash2, Megaphone, MessageSquare, LayoutGrid } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -429,10 +430,16 @@ export function WorkspaceDetailView({ workspaceId }: { workspaceId: string }) {
           <CardContent className="space-y-4">
             <div className="space-y-2">
               {data.members.map((m) => (
-                <div key={m.user_id} className="flex items-center justify-between text-xs">
-                  <span className="font-medium">{m.profiles?.full_name || "Member"}</span>
+                <Link
+                  key={m.user_id}
+                  href={`/people/${m.user_id}`}
+                  className="flex items-center justify-between rounded-lg px-2 py-1.5 text-xs transition-colors hover:bg-[var(--surface-2)]"
+                >
+                  <span className="font-medium text-[var(--fg)] hover:text-lime">
+                    {m.profiles?.full_name || "Member"}
+                  </span>
                   <Badge variant="muted">{humanizeEnum(m.role)}</Badge>
-                </div>
+                </Link>
               ))}
             </div>
             <div className="border-t border-[var(--border)] pt-3 space-y-2">

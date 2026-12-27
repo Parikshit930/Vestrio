@@ -233,7 +233,7 @@ export function ExploreView() {
                       {p.availability_hours_per_week ? `${p.availability_hours_per_week} hrs/wk` : "Flexible"}
                     </span>
                     <Button asChild variant="ghost" size="sm">
-                      <Link href="/connections">Connect</Link>
+                      <Link href={`/people/${p.id}`}>View Profile</Link>
                     </Button>
                   </div>
                 </CardContent>
