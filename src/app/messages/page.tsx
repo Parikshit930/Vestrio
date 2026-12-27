@@ -12,11 +12,11 @@ export default async function MessagesPage() {
       <div className="space-y-6">
         <div>
           <p className="font-mono text-xs font-semibold uppercase tracking-widest text-lime">
-            Private Realtime Chat
+            Vestrio Encrypted Chat
           </p>
-          <h1 className="mt-2 font-display text-3xl font-bold tracking-tight">Messages</h1>
+          <h1 className="mt-2 font-display text-3xl font-bold tracking-tight">Chat Hub</h1>
           <p className="mt-1 text-sm text-[var(--muted)]">
-            Accessible only to authorised conversation members via PostgreSQL Row Level Security.
+            Open Community Lounge for all members, auto-created private team groups, and encrypted direct chats.
           </p>
         </div>
         <Suspense fallback={<p className="text-sm text-[var(--muted)]">Loading messages...</p>}>
