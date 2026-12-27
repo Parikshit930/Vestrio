@@ -10,11 +10,11 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils/cn";
 
 const NAV_LINKS = [
-  { href: "/startups", label: "Explore Startups" },
-  { href: "/builders", label: "Explore Builders" },
+  { href: "/explore", label: "Explore" },
+  { href: "/startups", label: "Startups" },
+  { href: "/builders", label: "Builders" },
   { href: "/how-it-works", label: "How It Works" },
   { href: "/pricing", label: "Pricing" },
-  { href: "/about", label: "About" },
 ] as const;
 
 interface NavbarProps {

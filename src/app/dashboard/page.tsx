@@ -2,12 +2,15 @@ import Link from "next/link";
 import {
   ArrowRight,
   Briefcase,
+  Compass,
   FileText,
+  Megaphone,
+  MessageSquare,
   Plus,
   Rocket,
   Sparkles,
   UserPlus,
-  Users,
+  Video,
 } from "lucide-react";
 import { ProtectedLayout } from "@/components/layout/protected-layout";
 import { getOptionalSession } from "@/lib/auth/session";
@@ -100,52 +103,70 @@ export default async function DashboardPage() {
 
         {/* Profile completion */}
         {completion < 100 ? (
-          <Card className="border-lime/30 bg-lime/5">
-            <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex-1">
-                <p className="font-display text-sm font-semibold">
-                  Profile completion: {completion}%
-                </p>
-                <p className="mt-1 text-xs text-[var(--muted)]">
-                  Adding skills, availability, and industry interests sharpens your explainable match
-                  scores.
-                </p>
-                <div className="mt-3 h-2 w-full max-w-md overflow-hidden rounded-full bg-[var(--surface-2)]">
-                  <div
-                    className="h-full rounded-full bg-lime transition-all"
-                    style={{ width: `${completion}%` }}
-                  />
-                </div>
+          <div className="flex flex-col gap-4 rounded-2xl bg-lime/8 p-5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex-1">
+              <p className="font-display text-sm font-semibold">
+                Profile completion · <span className="text-lime">{completion}%</span>
+              </p>
+              <p className="mt-1 text-xs text-[var(--muted)]">
+                Add skills, availability, and industries for sharper matches.
+              </p>
+              <div className="mt-3 h-1.5 w-full max-w-md overflow-hidden rounded-full bg-[var(--surface-2)]">
+                <div
+                  className="h-full rounded-full bg-lime transition-all"
+                  style={{ width: `${completion}%` }}
+                />
               </div>
-              <Button asChild variant="lime" size="sm">
-                <Link href="/settings">Complete Profile</Link>
-              </Button>
-            </CardContent>
-          </Card>
+            </div>
+            <Button asChild variant="lime" size="sm">
+              <Link href="/settings">Complete Profile</Link>
+            </Button>
+          </div>
         ) : null}
 
-        {/* KPI cards (100% live counts from database) */}
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {/* Clean 1-row quick action strip */}
+        <div className="flex flex-wrap gap-2">
+          {[
+            { href: "/explore", label: "Explore", icon: Compass },
+            { href: "/messages", label: "Open Chat", icon: MessageSquare },
+            { href: "/pitching", label: "Pitching", icon: Megaphone },
+            { href: "/meetings", label: "Meetings", icon: Video },
+            { href: "/workspaces", label: "My Teams", icon: Briefcase },
+          ].map((action) => {
+            const Icon = action.icon;
+            return (
+              <Link
+                key={action.href}
+                href={action.href}
+                className="inline-flex items-center gap-2 rounded-full bg-[var(--surface-solid)] px-4 py-2 text-xs font-semibold text-[var(--fg)] border border-[var(--border)] transition-colors hover:border-lime/40 hover:text-lime"
+              >
+                <Icon className="h-3.5 w-3.5 text-lime" />
+                {action.label}
+              </Link>
+            );
+          })}
+        </div>
+
+        {/* Clean minimal KPI strip (100% live counts from database) */}
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {[
             { label: "Your Startups", value: myStartups.length, href: "/startups/new", icon: Rocket },
             { label: "Applications Sent", value: myApplicationsCount, href: "/applications", icon: FileText },
             { label: "Pending Requests", value: pendingConnectionsCount, href: "/connections", icon: UserPlus },
-            { label: "Team Workspaces", value: myWorkspacesCount, href: "/workspaces", icon: Briefcase },
+            { label: "Active Teams", value: myWorkspacesCount, href: "/workspaces", icon: Briefcase },
           ].map((stat) => {
             const Icon = stat.icon;
             return (
-              <Link key={stat.label} href={stat.href}>
-                <Card className="transition-colors hover:border-lime/40">
-                  <CardContent className="flex items-center justify-between p-5">
-                    <div>
-                      <p className="text-xs font-medium text-[var(--muted)]">{stat.label}</p>
-                      <p className="mt-1 font-display text-3xl font-bold">{stat.value}</p>
-                    </div>
-                    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--surface-2)] text-lime">
-                      <Icon className="h-5 w-5" />
-                    </span>
-                  </CardContent>
-                </Card>
+              <Link
+                key={stat.label}
+                href={stat.href}
+                className="group rounded-2xl border border-[var(--border)] bg-[var(--surface-solid)] p-5 transition-colors hover:border-lime/35"
+              >
+                <div className="flex items-center justify-between">
+                  <p className="text-xs font-medium text-[var(--muted)]">{stat.label}</p>
+                  <Icon className="h-4 w-4 text-lime/80 transition-transform group-hover:scale-110" />
+                </div>
+                <p className="mt-2 font-display text-3xl font-bold tracking-tight">{stat.value}</p>
               </Link>
             );
           })}
@@ -205,36 +226,31 @@ export default async function DashboardPage() {
         </Card>
 
         {/* Quick actions */}
-        <div className="grid gap-4 md:grid-cols-2">
-          <Card>
-            <CardContent className="flex items-center justify-between p-6">
-              <div>
-                <h3 className="font-display text-base font-semibold">Discover Startups</h3>
-                <p className="mt-1 text-xs text-[var(--muted)]">
-                  Filter opportunities by skills, stage, hours, and compensation.
-                </p>
-              </div>
-              <Button asChild variant="outline" size="sm">
-                <Link href="/startups">Browse</Link>
-              </Button>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="flex items-center justify-between p-6">
-              <div>
-                <h3 className="font-display text-base font-semibold">Find Collaborators</h3>
-                <p className="mt-1 text-xs text-[var(--muted)]">
-                  Connect with builders who opted into member discovery.
-                </p>
-              </div>
-              <Button asChild variant="outline" size="sm">
-                <Link href="/builders">
-                  <Users className="h-3.5 w-3.5" />
-                  Explore
-                </Link>
-              </Button>
-            </CardContent>
-          </Card>
+        <div className="grid gap-3 md:grid-cols-2">
+          <Link
+            href="/explore"
+            className="flex items-center justify-between rounded-2xl border border-[var(--border)] bg-[var(--surface-solid)] p-5 transition-colors hover:border-lime/35"
+          >
+            <div>
+              <h3 className="font-display text-base font-semibold">Discover Startups &amp; People</h3>
+              <p className="mt-1 text-xs text-[var(--muted)]">
+                Browse real startups, builders, and open positions.
+              </p>
+            </div>
+            <ArrowRight className="h-4 w-4 shrink-0 text-lime" />
+          </Link>
+          <Link
+            href="/messages"
+            className="flex items-center justify-between rounded-2xl border border-[var(--border)] bg-[var(--surface-solid)] p-5 transition-colors hover:border-lime/35"
+          >
+            <div>
+              <h3 className="font-display text-base font-semibold">Open Encrypted Chat</h3>
+              <p className="mt-1 text-xs text-[var(--muted)]">
+                Join the Community Lounge or message your team privately.
+              </p>
+            </div>
+            <ArrowRight className="h-4 w-4 shrink-0 text-lime" />
+          </Link>
         </div>
       </div>
     </ProtectedLayout>
