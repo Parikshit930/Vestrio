@@ -63,6 +63,9 @@ export function MessagesView({ currentUserId }: { currentUserId: string }) {
   const [messages, setMessages] = React.useState<MessageItem[]>([]);
   const [loadingMsgs, setLoadingMsgs] = React.useState(false);
   const [draft, setDraft] = React.useState("");
+  const [typingLabel, setTypingLabel] = React.useState<string | null>(null);
+  const typingChannelRef = React.useRef<ReturnType<NonNullable<ReturnType<typeof createBrowserSupabaseClient>>["channel"]> | null>(null);
+  const lastTypingSentRef = React.useRef(0);
   const [msgSearch, setMsgSearch] = React.useState("");
   const [showSearch, setShowSearch] = React.useState(false);
   const [loadingList, setLoadingList] = React.useState(true);
@@ -153,6 +156,7 @@ export function MessagesView({ currentUserId }: { currentUserId: string }) {
     }, msgSearch ? 220 : 0);
 
     const supabase = createBrowserSupabaseClient();
+    let clearTypingTimer: number | null = null;
     const channel = supabase
       ? supabase
           .channel(`conv:${selectedId}`)
@@ -171,16 +175,28 @@ export function MessagesView({ currentUserId }: { currentUserId: string }) {
               }, 100);
             },
           )
+          .on("broadcast", { event: "typing" }, (event) => {
+            const payload = event.payload as { userId?: string } | undefined;
+            if (!active || !payload?.userId || payload.userId === currentUserId) return;
+            setTypingLabel("Someone is typing...");
+            if (clearTypingTimer) window.clearTimeout(clearTypingTimer);
+            clearTypingTimer = window.setTimeout(() => {
+              if (active) setTypingLabel(null);
+            }, 2200);
+          })
           .subscribe()
       : null;
+    typingChannelRef.current = channel;
 
     return () => {
       active = false;
+      typingChannelRef.current = null;
       window.clearTimeout(timer);
       if (refreshTimer) window.clearTimeout(refreshTimer);
+      if (clearTypingTimer) window.clearTimeout(clearTypingTimer);
       if (supabase && channel) supabase.removeChannel(channel);
     };
-  }, [selectedId, msgSearch, fetchMessages]);
+  }, [selectedId, msgSearch, fetchMessages, currentUserId]);
 
   React.useEffect(() => {
     if (!msgSearch) {
@@ -637,6 +653,9 @@ export function MessagesView({ currentUserId }: { currentUserId: string }) {
                       );
                     })
                   )}
+                  {typingLabel ? (
+                    <p className="px-1 text-[11px] italic text-lime">{typingLabel}</p>
+                  ) : null}
                   <div ref={bottomRef} />
                 </div>
 
@@ -647,7 +666,18 @@ export function MessagesView({ currentUserId }: { currentUserId: string }) {
                 >
                   <input
                     value={draft}
-                    onChange={(e) => setDraft(e.target.value)}
+                    onChange={(e) => {
+                      setDraft(e.target.value);
+                      const now = Date.now();
+                      if (typingChannelRef.current && now - lastTypingSentRef.current > 1500) {
+                        lastTypingSentRef.current = now;
+                        void typingChannelRef.current.send({
+                          type: "broadcast",
+                          event: "typing",
+                          payload: { userId: currentUserId },
+                        });
+                      }
+                    }}
                     placeholder={`Message ${getTitle(selectedConv)}...`}
                     maxLength={4000}
                     aria-label="Message body"

@@ -30,6 +30,7 @@ import {
 } from "lucide-react";
 import { VestrioLogo } from "@/components/brand/vestrio-logo";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
+import { CommandPalette } from "@/components/layout/command-palette";
 import { Button } from "@/components/ui/button";
 import { useLiveActivity } from "@/components/providers/live-activity-provider";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
@@ -202,7 +203,7 @@ export function AppShell({ children, user }: AppShellProps) {
         </div>
       ) : null}
 
-      <div className="p-3">
+      <div className="space-y-2 p-3">
         <Button
           asChild
           variant="lime"
@@ -215,6 +216,16 @@ export function AppShell({ children, user }: AppShellProps) {
             {!isCollapsed ? <span>Add Startup</span> : null}
           </Link>
         </Button>
+        {!isCollapsed ? (
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new KeyboardEvent("keydown", { key: "k", ctrlKey: true }))}
+            className="flex h-8 w-full items-center justify-between rounded-lg bg-[var(--surface-2)]/70 px-2.5 text-xs text-[var(--muted)] transition-colors hover:text-[var(--fg)] cursor-pointer"
+          >
+            <span>Quick jump...</span>
+            <kbd className="rounded bg-[var(--bg)]/60 px-1.5 py-0.5 font-mono text-[10px]">Ctrl K</kbd>
+          </button>
+        ) : null}
       </div>
 
       <nav className="flex-1 space-y-0.5 overflow-y-auto px-3 py-1" aria-label="Workspace navigation">
@@ -303,6 +314,15 @@ export function AppShell({ children, user }: AppShellProps) {
 
   return (
     <div className="flex min-h-dvh bg-[var(--bg)]">
+      {/* Keyboard accessibility skip link */}
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-xl focus:bg-lime focus:px-4 focus:py-2 focus:text-xs focus:font-bold focus:text-[#071112]"
+      >
+        Skip to main content
+      </a>
+      <CommandPalette />
+
       {/* Collapsible desktop sidebar */}
       <aside
         className={cn(
@@ -368,14 +388,17 @@ export function AppShell({ children, user }: AppShellProps) {
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-24 pt-6 sm:px-6 lg:px-8 lg:py-8">
+        <main
+          id="main-content"
+          className="mx-auto w-full max-w-7xl flex-1 px-4 pb-[max(6rem,env(safe-area-inset-bottom))] pt-6 sm:px-6 lg:px-8 lg:py-8"
+        >
           {children}
         </main>
 
-        {/* Mobile bottom navigation bar */}
+        {/* Mobile bottom navigation bar (with iPhone home-indicator safe-area padding) */}
         <nav
           aria-label="Mobile quick navigation"
-          className="glass-nav fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-[var(--border)] px-1 py-1.5 lg:hidden"
+          className="glass-nav fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-[var(--border)] px-1 pb-[max(0.375rem,env(safe-area-inset-bottom))] pt-1.5 lg:hidden"
         >
           {MOBILE_BOTTOM_LINKS.map((item) => {
             const Icon = item.icon;

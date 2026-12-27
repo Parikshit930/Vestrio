@@ -2,6 +2,7 @@ import { apiOk } from "@/lib/api/response";
 import { brandConfig } from "@/lib/config/brand";
 import { isSupabaseConfigured } from "@/lib/config/env";
 import { getEmailProviderStatus } from "@/lib/email/provider";
+import { isChatEncryptionEnabled } from "@/lib/security/chat-crypto";
 
 export const dynamic = "force-dynamic";
 
@@ -17,6 +18,7 @@ export async function GET() {
     timestamp: new Date().toISOString(),
     readiness: {
       supabaseConfigured: isSupabaseConfigured(),
+      chatEncryptionConfigured: isChatEncryptionEnabled(),
       emailProviderConfigured: email.configured,
       distributedRateLimitConfigured: Boolean(
         process.env.RATE_LIMIT_REDIS_REST_URL && process.env.RATE_LIMIT_REDIS_REST_TOKEN,

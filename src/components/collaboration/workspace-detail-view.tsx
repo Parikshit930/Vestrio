@@ -57,6 +57,8 @@ interface WorkspaceData {
 export function WorkspaceDetailView({ workspaceId }: { workspaceId: string }) {
   const [tab, setTab] = React.useState<"board" | "chat">("board");
   const [data, setData] = React.useState<WorkspaceData | null>(null);
+  const [draggingTaskId, setDraggingTaskId] = React.useState<string | null>(null);
+  const [dropColKey, setDropColKey] = React.useState<string | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
 
@@ -116,13 +118,22 @@ export function WorkspaceDetailView({ workspaceId }: { workspaceId: string }) {
   };
 
   const moveTask = async (taskId: string, status: string) => {
+    const prevTasks = data?.tasks ?? [];
+    // Optimistic instant move for 120fps feel
+    setData((prev) =>
+      prev
+        ? { ...prev, tasks: prev.tasks.map((t) => (t.id === taskId ? { ...t, status } : t)) }
+        : prev,
+    );
     const res = await fetch(`/api/v1/tasks/${taskId}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ status }),
     });
-    if (res.ok) load();
-    else toast.error("Failed to update task.");
+    if (!res.ok) {
+      setData((prev) => (prev ? { ...prev, tasks: prevTasks } : prev));
+      toast.error("Failed to update task.");
+    }
   };
 
   const deleteTask = async (taskId: string) => {
@@ -274,15 +285,34 @@ export function WorkspaceDetailView({ workspaceId }: { workspaceId: string }) {
         </CardContent>
       </Card>
 
-      {/* Kanban board */}
+      {/* Kanban board (supports native drag-and-drop + accessible status dropdown) */}
       <div className="overflow-x-auto pb-2">
-        <div className="grid min-w-[920px] grid-cols-5 gap-4">
+        <div className="grid min-w-[920px] grid-cols-5 gap-3">
           {TASK_COLUMNS.map((col) => {
             const colTasks = data.tasks.filter((t) => t.status === col.key);
+            const isOver = dropColKey === col.key;
             return (
               <div
                 key={col.key}
-                className="flex flex-col rounded-2xl border border-[var(--border)] bg-[var(--surface)]/60 p-3"
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  if (dropColKey !== col.key) setDropColKey(col.key);
+                }}
+                onDragLeave={() => {
+                  if (dropColKey === col.key) setDropColKey(null);
+                }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  const taskId = e.dataTransfer.getData("text/plain") || draggingTaskId;
+                  setDropColKey(null);
+                  setDraggingTaskId(null);
+                  if (taskId) void moveTask(taskId, col.key);
+                }}
+                className={`flex min-h-[160px] flex-col rounded-2xl border p-3 transition-colors ${
+                  isOver
+                    ? "border-lime bg-lime/10"
+                    : "border-[var(--border)] bg-[var(--surface)]/60"
+                }`}
               >
                 <div className="mb-3 flex items-center justify-between px-1">
                   <span className="font-display text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">
@@ -292,11 +322,23 @@ export function WorkspaceDetailView({ workspaceId }: { workspaceId: string }) {
                     {colTasks.length}
                   </span>
                 </div>
-                <div className="space-y-2.5">
+                <div className="space-y-2">
                   {colTasks.map((task) => (
                     <div
                       key={task.id}
-                      className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 text-xs shadow-sm"
+                      draggable
+                      onDragStart={(e) => {
+                        setDraggingTaskId(task.id);
+                        e.dataTransfer.setData("text/plain", task.id);
+                        e.dataTransfer.effectAllowed = "move";
+                      }}
+                      onDragEnd={() => {
+                        setDraggingTaskId(null);
+                        setDropColKey(null);
+                      }}
+                      className={`cursor-grab rounded-xl border border-[var(--border)] bg-[var(--surface-solid)] p-3 text-xs transition-opacity active:cursor-grabbing ${
+                        draggingTaskId === task.id ? "opacity-50" : "opacity-100"
+                      }`}
                     >
                       <div className="flex items-start justify-between gap-2">
                         <p className="font-semibold text-[var(--fg)]">{task.title}</p>

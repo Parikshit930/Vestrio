@@ -5,10 +5,11 @@
  * - Clears caches cleanly on logout broadcast message.
  * ============================================================================ */
 
-const CACHE_VERSION = "vestrio-static-v1";
+const CACHE_VERSION = "vestrio-static-v2";
 const PUBLIC_SHELL_ASSETS = [
   "/offline.html",
   "/icons/vestrio-mark.svg",
+  "/icons/icon-192.png",
 ];
 
 const PRIVATE_PATH_PREFIXES = [

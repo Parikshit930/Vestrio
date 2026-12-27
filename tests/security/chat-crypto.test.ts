@@ -36,8 +36,10 @@ describe("Vestrio encrypted chat engine (AES-256-GCM)", () => {
 
   it("detects ciphertext tampering", async () => {
     const enc = await encryptMessageBody("do not alter", CONV_A, TEST_SECRET);
-    const last = enc.slice(-1) === "A" ? "B" : "A";
-    const tampered = enc.slice(0, -1) + last;
+    // Flip a real ciphertext/tag byte (not trailing unused base64 padding bits)
+    const idx = enc.length - 8;
+    const replacement = enc[idx] === "A" ? "B" : "A";
+    const tampered = enc.slice(0, idx) + replacement + enc.slice(idx + 1);
     const dec = await decryptMessageBody(tampered, CONV_A, TEST_SECRET);
     expect(dec).toBe("[Encrypted message could not be verified]");
   });

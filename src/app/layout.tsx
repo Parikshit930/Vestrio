@@ -23,6 +23,13 @@ export const metadata: Metadata = {
     template: `%s | ${brandConfig.name}`,
   },
   description: brandConfig.description,
+  icons: {
+    icon: [
+      { url: "/icons/vestrio-mark.svg", type: "image/svg+xml" },
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+    ],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+  },
   openGraph: {
     type: "website",
     siteName: brandConfig.name,
