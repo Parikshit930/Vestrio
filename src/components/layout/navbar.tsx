@@ -14,7 +14,6 @@ const NAV_LINKS = [
   { href: "/startups", label: "Startups" },
   { href: "/builders", label: "Builders" },
   { href: "/how-it-works", label: "How It Works" },
-  { href: "/pricing", label: "Pricing" },
 ] as const;
 
 interface NavbarProps {

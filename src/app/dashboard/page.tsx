@@ -224,34 +224,6 @@ export default async function DashboardPage() {
             )}
           </CardContent>
         </Card>
-
-        {/* Quick actions */}
-        <div className="grid gap-3 md:grid-cols-2">
-          <Link
-            href="/explore"
-            className="flex items-center justify-between rounded-2xl border border-[var(--border)] bg-[var(--surface-solid)] p-5 transition-colors hover:border-lime/35"
-          >
-            <div>
-              <h3 className="font-display text-base font-semibold">Discover Startups &amp; People</h3>
-              <p className="mt-1 text-xs text-[var(--muted)]">
-                Browse real startups, builders, and open positions.
-              </p>
-            </div>
-            <ArrowRight className="h-4 w-4 shrink-0 text-lime" />
-          </Link>
-          <Link
-            href="/messages"
-            className="flex items-center justify-between rounded-2xl border border-[var(--border)] bg-[var(--surface-solid)] p-5 transition-colors hover:border-lime/35"
-          >
-            <div>
-              <h3 className="font-display text-base font-semibold">Open Encrypted Chat</h3>
-              <p className="mt-1 text-xs text-[var(--muted)]">
-                Join the Community Lounge or message your team privately.
-              </p>
-            </div>
-            <ArrowRight className="h-4 w-4 shrink-0 text-lime" />
-          </Link>
-        </div>
       </div>
     </ProtectedLayout>
   );
