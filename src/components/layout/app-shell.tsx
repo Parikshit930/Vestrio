@@ -101,6 +101,14 @@ export function AppShell({ children, user }: AppShellProps) {
     if ("serviceWorker" in navigator && navigator.serviceWorker.controller) {
       navigator.serviceWorker.controller.postMessage({ type: "CLEAR_CACHES" });
     }
+    if ("caches" in window) {
+      try {
+        const keys = await window.caches.keys();
+        await Promise.all(keys.map((key) => window.caches.delete(key)));
+      } catch {
+        // Non-fatal: logout still proceeds even if Cache API is blocked
+      }
+    }
     router.replace(redirectTo);
     router.refresh();
   };

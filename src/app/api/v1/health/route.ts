@@ -1,3 +1,4 @@
+import { NextResponse } from "next/server";
 import { apiOk } from "@/lib/api/response";
 import { brandConfig } from "@/lib/config/brand";
 import { isSupabaseConfigured } from "@/lib/config/env";
@@ -6,12 +7,18 @@ import { isChatEncryptionEnabled } from "@/lib/security/chat-crypto";
 
 export const dynamic = "force-dynamic";
 
+const NO_STORE_HEADERS = {
+  "Cache-Control": "no-store, no-cache, must-revalidate",
+  Pragma: "no-cache",
+};
+
 /**
- * Public Health Endpoint (exposes NO secrets, keys, or PII).
+ * Public Liveness / Health Endpoint (exposes NO secrets, keys, or PII).
+ * Compatible with Cloudflare Load Balancing, GCP Load Balancer, and uptime probes.
  */
 export async function GET() {
   const email = getEmailProviderStatus();
-  return apiOk({
+  const res = apiOk({
     status: "ok",
     service: brandConfig.name.toLowerCase(),
     apiVersion: "v1",
@@ -27,4 +34,12 @@ export async function GET() {
       externalAiMatchingEnabled: process.env.ENABLE_EXTERNAL_AI_MATCHING === "true",
     },
   });
+  for (const [k, v] of Object.entries(NO_STORE_HEADERS)) {
+    res.headers.set(k, v);
+  }
+  return res;
+}
+
+export function HEAD() {
+  return new NextResponse(null, { status: 200, headers: NO_STORE_HEADERS });
 }

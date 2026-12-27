@@ -9,8 +9,8 @@ import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 import { brandConfig } from "@/lib/config/brand";
 import { VestrioLogo } from "@/components/brand/vestrio-logo";
 
-type AuthMode = "signin" | "signup" | "forgot" | "otp" | "new_password";
-type VisualState = "idle" | "sending" | "envelope" | "checking" | "success" | "error";
+type AuthMode = "signin" | "signup" | "forgot";
+type VisualState = "idle" | "sending" | "checking" | "success" | "error";
 
 interface VestrioAuthExperienceProps {
   nextPath?: string;
@@ -21,20 +21,17 @@ interface VestrioAuthExperienceProps {
 const BOX_INDICES = [0, 1, 2, 3, 4, 5] as const;
 
 /**
- * Compact sealed envelope badge wearing the real Vestrio V-mark.
- * Shared via `layoutId="vestrio-sealed-envelope"` so it morphs seamlessly from
- * the large hero envelope in the wave header down to the small icon above "Check your email".
+ * Compact sealed envelope badge wearing the real Vestrio V-mark,
+ * displayed while sending a password reset link.
  */
-function SealedEnvelopeBadge({ compact = false }: { compact?: boolean }) {
+function SealedEnvelopeBadge() {
   return (
     <motion.div
-      layoutId="vestrio-sealed-envelope"
+      initial={{ opacity: 0, scale: 0.78, y: 12 }}
+      animate={{ opacity: 1, scale: 1, y: 0 }}
+      exit={{ opacity: 0, scale: 0.85, y: -8 }}
       transition={{ type: "spring", stiffness: 220, damping: 24, mass: 0.9 }}
-      className={
-        compact
-          ? "relative mx-auto flex h-12 w-16 items-center justify-center rounded-xl border border-[#6EE7B7]/45 bg-gradient-to-br from-[#0F4C4C] via-[#0C2E30] to-[#071112] shadow-lg shadow-[#2DD4BF]/25"
-          : "relative mx-auto flex h-20 w-28 items-center justify-center rounded-2xl border border-[#6EE7B7]/50 bg-gradient-to-br from-[#14B8A6]/80 via-[#0F4C4C] to-[#071112] shadow-2xl shadow-[#2DD4BF]/30"
-      }
+      className="relative mx-auto flex h-16 w-24 items-center justify-center rounded-2xl border border-[#6EE7B7]/50 bg-gradient-to-br from-[#14B8A6]/80 via-[#0F4C4C] to-[#071112] shadow-2xl shadow-[#2DD4BF]/30"
       aria-hidden="true"
     >
       <svg viewBox="0 0 96 64" className="absolute inset-0 h-full w-full">
@@ -42,18 +39,12 @@ function SealedEnvelopeBadge({ compact = false }: { compact?: boolean }) {
           d="M4 8 L48 36 L92 8"
           fill="none"
           stroke="#99F6E4"
-          strokeWidth={compact ? "2.4" : "2"}
+          strokeWidth="2"
           strokeOpacity="0.7"
         />
       </svg>
-      <span
-        className={
-          compact
-            ? "relative z-10 flex h-6 w-6 items-center justify-center rounded-full bg-[#071112] shadow-sm ring-1 ring-[#6EE7B7]/60"
-            : "relative z-10 flex h-9 w-9 items-center justify-center rounded-full bg-[#071112] shadow-md ring-2 ring-[#6EE7B7]/70"
-        }
-      >
-        <svg viewBox="0 0 64 64" fill="none" className={compact ? "h-4 w-4" : "h-5 w-5"}>
+      <span className="relative z-10 flex h-8 w-8 items-center justify-center rounded-full bg-[#071112] shadow-md ring-2 ring-[#6EE7B7]/70">
+        <svg viewBox="0 0 64 64" fill="none" className="h-4 w-4">
           <path d="M16 18L29.2 46H34.8L48 18H40.6L32 37.2L23.4 18H16Z" fill="#6EE7B7" />
           <circle cx="32" cy="18" r="3.5" fill="#F2F7F7" />
         </svg>
@@ -63,13 +54,13 @@ function SealedEnvelopeBadge({ compact = false }: { compact?: boolean }) {
 }
 
 /**
- * 6-element morphing sequence inspired by @dailyflutterui_2001's reel:
- * - "checking": 6 horizontal pills curl into an arc and spin as a 6-petal Glacier Teal pinwheel
+ * 6-element morphing sequence:
+ * - "checking": 6 horizontal pills curl into a rotating 6-petal Glacier Teal pinwheel
  * - "error": petals unwind back into 6 crimson horizontal bars with a tactile shake
  * - "success": petals coalesce inward into a scalloped Glacier Teal badge with a crisp checkmark
  */
 function MorphingAuthIndicator({ state }: { state: VisualState }) {
-  if (state === "idle" || state === "envelope" || state === "sending") return null;
+  if (state === "idle" || state === "sending") return null;
 
   if (state === "success") {
     return (
@@ -78,7 +69,7 @@ function MorphingAuthIndicator({ state }: { state: VisualState }) {
         animate={{ scale: 1, opacity: 1, rotate: 0 }}
         transition={{ type: "spring", stiffness: 250, damping: 18 }}
         className="mx-auto flex h-20 w-20 items-center justify-center"
-        aria-label="Verified"
+        aria-label="Success"
       >
         <div className="relative flex h-16 w-16 items-center justify-center">
           {BOX_INDICES.map((i) => (
@@ -121,7 +112,7 @@ function MorphingAuthIndicator({ state }: { state: VisualState }) {
         animate={{ opacity: 1, y: 0, x: [0, -10, 10, -6, 6, 0] }}
         transition={{ duration: 0.48, ease: "easeInOut" }}
         className="mx-auto flex items-center justify-center gap-2 py-2"
-        aria-label="Verification error"
+        aria-label="Sign-in error"
       >
         {BOX_INDICES.map((i) => (
           <motion.span
@@ -178,8 +169,7 @@ function MorphingAuthIndicator({ state }: { state: VisualState }) {
 }
 
 /**
- * 120fps GPU-composited layered organic wave header featuring the Vestrio logo
- * and the hero sealed envelope during the Forgot Password -> OTP transition.
+ * 120fps GPU-composited layered organic wave header featuring the Vestrio logo.
  */
 function AnimatedWaveHeader({
   mode,
@@ -188,47 +178,28 @@ function AnimatedWaveHeader({
   mode: AuthMode;
   visualState: VisualState;
 }) {
-  const showLargeEnvelope =
-    (mode === "forgot" && visualState === "sending") || visualState === "envelope";
-  const showCompactEnvelope = mode === "otp" && visualState !== "success" && visualState !== "checking";
+  const showEnvelope = mode === "forgot" && visualState === "sending";
 
   const headerTitle =
     mode === "signup"
       ? "Join Vestrio"
       : mode === "forgot"
-        ? "Forgot password?"
-        : mode === "otp"
-          ? visualState === "checking"
-            ? "Checking your code"
-            : visualState === "error"
-              ? "Let's try again"
-              : visualState === "success"
-                ? "You're verified"
-                : "Check your email"
-          : mode === "new_password"
-            ? "Set new password"
-            : "Welcome Back";
+        ? visualState === "success"
+          ? "Check your inbox"
+          : "Reset password"
+        : "Welcome Back";
 
   const headerSubtitle =
     mode === "signup"
       ? "Build beyond ideas with a real team."
       : mode === "forgot"
-        ? "Enter your email to receive a reset code or link."
-        : mode === "otp"
-          ? visualState === "checking"
-            ? "Verifying securely with Vestrio..."
-            : visualState === "error"
-              ? "That code isn't right."
-              : visualState === "success"
-                ? "Your email is confirmed."
-                : "Enter the 6-digit code sent to your inbox."
-          : mode === "new_password"
-            ? "Choose a strong password for your account."
-            : "Pick up right where you left off.";
+        ? visualState === "success"
+          ? "Open the reset link we sent to continue."
+          : "Enter your email to receive a password reset link."
+        : "Pick up right where you left off.";
 
   return (
     <div className="relative h-52 overflow-hidden bg-[#071112] sm:h-56">
-      {/* Deep ambient Glacier Teal radial glow */}
       <div
         className="pointer-events-none absolute inset-0"
         style={{
@@ -237,7 +208,6 @@ function AnimatedWaveHeader({
         }}
       />
 
-      {/* 4 GPU-composited organic layered wave ribbons */}
       <svg
         viewBox="0 0 1200 240"
         preserveAspectRatio="none"
@@ -295,7 +265,6 @@ function AnimatedWaveHeader({
         />
       </svg>
 
-      {/* Top-left Vestrio logo mark & wordmark */}
       <motion.div
         initial={{ opacity: 0, y: -8 }}
         animate={{ opacity: 1, y: 0 }}
@@ -310,37 +279,30 @@ function AnimatedWaveHeader({
         </span>
       </motion.div>
 
-      {/* Morphing Center Stage: Hero Envelope -> Glides down into compact header badge */}
       <div className="relative z-10 flex h-[calc(100%-3.5rem)] flex-col justify-end px-6 pb-9">
         <AnimatePresence mode="wait">
-          {showLargeEnvelope ? (
+          {showEnvelope ? (
             <motion.div
               key="envelope-hero"
-              initial={{ opacity: 0, scale: 0.72, y: 18 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.85, y: -10 }}
-              transition={{ type: "spring", stiffness: 250, damping: 20 }}
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
               className="flex flex-col items-center text-center"
             >
-              <SealedEnvelopeBadge compact={false} />
+              <SealedEnvelopeBadge />
               <p className="mt-2.5 font-display text-sm font-semibold text-[#99F6E4]">
-                Sending code...
+                Sending reset link...
               </p>
             </motion.div>
           ) : (
             <motion.div
-              key={`${mode}-${visualState === "checking" || visualState === "error" || visualState === "success" ? visualState : "base"}`}
+              key={`${mode}-${visualState === "success" ? "success" : "base"}`}
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
               transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-              className={showCompactEnvelope ? "text-center" : "text-left"}
+              className="text-left"
             >
-              {showCompactEnvelope ? (
-                <div className="mb-2">
-                  <SealedEnvelopeBadge compact />
-                </div>
-              ) : null}
               <h1 className="font-display text-2xl font-bold tracking-tight text-[#F2F7F7] sm:text-[1.75rem]">
                 {headerTitle}
               </h1>
@@ -352,7 +314,6 @@ function AnimatedWaveHeader({
         </AnimatePresence>
       </div>
 
-      {/* Diagonal curved transition into the clean form sheet */}
       <svg
         viewBox="0 0 600 44"
         preserveAspectRatio="none"
@@ -379,165 +340,21 @@ export function VestrioAuthExperience({
   const [fullName, setFullName] = React.useState("");
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
-  const [newPassword, setNewPassword] = React.useState("");
   const [showPassword, setShowPassword] = React.useState(false);
   const [error, setError] = React.useState<string | null>(initialError);
   const [notice, setNotice] = React.useState<string | null>(null);
   const [googleBusy, setGoogleBusy] = React.useState(false);
 
-  // 6-digit OTP state (for real Supabase recovery OTP verification)
-  const [otpDigits, setOtpDigits] = React.useState<string[]>(["", "", "", "", "", ""]);
-  const [resendSeconds, setResendSeconds] = React.useState(0);
-  const otpRefs = React.useRef<Array<HTMLInputElement | null>>([]);
-
   const isBusy =
     visualState === "sending" ||
-    visualState === "envelope" ||
     visualState === "checking" ||
     googleBusy;
-
-  // Countdown timer for "Resend code in Xs"
-  React.useEffect(() => {
-    if (resendSeconds <= 0) return;
-    const t = window.setTimeout(() => setResendSeconds((s) => Math.max(0, s - 1)), 1000);
-    return () => window.clearTimeout(t);
-  }, [resendSeconds]);
 
   const switchMode = (next: AuthMode) => {
     setMode(next);
     setError(null);
     setNotice(null);
     setVisualState("idle");
-    if (next !== "otp") {
-      setOtpDigits(["", "", "", "", "", ""]);
-    }
-  };
-
-  const triggerResetCode = async (targetEmail: string) => {
-    setError(null);
-    setNotice(null);
-    setVisualState("envelope");
-
-    try {
-      const supabase = createBrowserSupabaseClient();
-      if (!supabase) {
-        setVisualState("error");
-        setError("Authentication service is not configured yet.");
-        return;
-      }
-
-      const resetRedirect = new URL("/auth/confirm", window.location.origin);
-      resetRedirect.searchParams.set("next", "/reset-password");
-
-      await supabase.auth.resetPasswordForEmail(targetEmail, {
-        redirectTo: resetRedirect.toString(),
-      });
-
-      // Let the hero sealed envelope settle before gliding smoothly into the OTP screen
-      window.setTimeout(() => {
-        setMode("otp");
-        setVisualState("idle");
-        setOtpDigits(["", "", "", "", "", ""]);
-        setResendSeconds(30);
-        setNotice("Enter the 6-digit code from your email, or click the reset link inside it.");
-        window.setTimeout(() => otpRefs.current[0]?.focus(), 120);
-      }, 720);
-    } catch {
-      setVisualState("error");
-      setError("Network error while sending code. Please try again.");
-    }
-  };
-
-  const handleForgotClick = async () => {
-    const cleanEmail = email.trim().toLowerCase();
-    if (cleanEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-      await triggerResetCode(cleanEmail);
-      return;
-    }
-    switchMode("forgot");
-  };
-
-  const verifyOtpCode = async (code: string) => {
-    const cleanEmail = email.trim().toLowerCase();
-    setError(null);
-    setNotice(null);
-    setVisualState("checking");
-
-    try {
-      const supabase = createBrowserSupabaseClient();
-      if (!supabase) {
-        setVisualState("error");
-        setError("Authentication service is not configured yet.");
-        return;
-      }
-
-      const { error: otpError } = await supabase.auth.verifyOtp({
-        email: cleanEmail,
-        token: code,
-        type: "recovery",
-      });
-
-      if (otpError) {
-        window.setTimeout(() => {
-          setVisualState("error");
-          setError("That code isn't right or has expired. Please check your email and try again.");
-        }, 420);
-        return;
-      }
-
-      window.setTimeout(() => {
-        setVisualState("success");
-        setNotice("Your email is confirmed. You can now set a new password.");
-      }, 420);
-    } catch {
-      setVisualState("error");
-      setError("Network error while verifying code. Please try again.");
-    }
-  };
-
-  const handleOtpChange = (index: number, raw: string) => {
-    const digit = raw.replace(/\D/g, "").slice(-1);
-    setOtpDigits((prev) => {
-      const next = [...prev];
-      next[index] = digit;
-      const joined = next.join("");
-      if (joined.length === 6 && next.every((d) => d.length === 1)) {
-        void verifyOtpCode(joined);
-      }
-      return next;
-    });
-
-    if (digit && index < 5) {
-      otpRefs.current[index + 1]?.focus();
-    }
-  };
-
-  const handleOtpKeyDown = (index: number, e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Backspace" && !otpDigits[index] && index > 0) {
-      otpRefs.current[index - 1]?.focus();
-    }
-    if (e.key === "ArrowLeft" && index > 0) {
-      otpRefs.current[index - 1]?.focus();
-    }
-    if (e.key === "ArrowRight" && index < 5) {
-      otpRefs.current[index + 1]?.focus();
-    }
-  };
-
-  const handleOtpPaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
-    e.preventDefault();
-    const pasted = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 6);
-    if (!pasted) return;
-    const next = ["", "", "", "", "", ""];
-    for (let i = 0; i < pasted.length; i += 1) {
-      next[i] = pasted[i] ?? "";
-    }
-    setOtpDigits(next);
-    if (pasted.length === 6) {
-      void verifyOtpCode(pasted);
-    } else {
-      otpRefs.current[Math.min(pasted.length, 5)]?.focus();
-    }
   };
 
   const handleGoogleSignIn = async () => {
@@ -584,35 +401,6 @@ export function VestrioAuthExperience({
     setNotice(null);
 
     const cleanEmail = email.trim().toLowerCase();
-
-    if (mode === "new_password") {
-      if (newPassword.length < 10) {
-        setVisualState("error");
-        setError("Choose a stronger password (at least 10 characters).");
-        return;
-      }
-      setVisualState("checking");
-      const supabase = createBrowserSupabaseClient();
-      if (!supabase) {
-        setVisualState("error");
-        setError("Authentication service is not configured yet.");
-        return;
-      }
-      const { error: updateError } = await supabase.auth.updateUser({ password: newPassword });
-      if (updateError) {
-        setVisualState("error");
-        setError("Could not update password. Please request a fresh code.");
-        return;
-      }
-      setVisualState("success");
-      setNotice("Password updated! Opening your home page...");
-      window.setTimeout(() => {
-        router.replace(nextPath);
-        router.refresh();
-      }, 650);
-      return;
-    }
-
     if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
       setVisualState("error");
       setError("Please enter a valid email address.");
@@ -620,7 +408,31 @@ export function VestrioAuthExperience({
     }
 
     if (mode === "forgot") {
-      await triggerResetCode(cleanEmail);
+      setVisualState("sending");
+      try {
+        const supabase = createBrowserSupabaseClient();
+        if (!supabase) {
+          setVisualState("error");
+          setError("Authentication service is not configured yet.");
+          return;
+        }
+
+        const resetRedirect = new URL("/auth/confirm", window.location.origin);
+        resetRedirect.searchParams.set("next", "/reset-password");
+
+        await supabase.auth.resetPasswordForEmail(cleanEmail, {
+          redirectTo: resetRedirect.toString(),
+        });
+
+        // Identical message regardless of account existence (enumeration protection)
+        setVisualState("success");
+        setNotice(
+          "If an account exists for that email, a password reset link has been sent. Check your inbox and spam folder.",
+        );
+      } catch {
+        setVisualState("error");
+        setError("Network error while sending reset link. Please try again.");
+      }
       return;
     }
 
@@ -727,7 +539,6 @@ export function VestrioAuthExperience({
           </div>
         ) : null}
 
-        {/* Morphing 6-petal loader / error unwind / scalloped checkmark */}
         <AnimatePresence mode="wait">
           {visualState === "checking" || visualState === "error" || visualState === "success" ? (
             <motion.div
@@ -743,234 +554,129 @@ export function VestrioAuthExperience({
           ) : null}
         </AnimatePresence>
 
-        {/* Cross-fading Form Body */}
         <AnimatePresence mode="wait">
-          {mode === "otp" ? (
-            <motion.div
-              key="otp-view"
-              initial={{ opacity: 0, y: 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -12 }}
-              transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-              className="space-y-5"
-            >
-              {visualState !== "checking" && visualState !== "success" ? (
-                <div className="flex items-center justify-center gap-2 sm:gap-2.5" role="group" aria-label="6-digit verification code">
-                  {BOX_INDICES.map((idx) => (
-                    <input
-                      key={idx}
-                      ref={(el) => {
-                        otpRefs.current[idx] = el;
-                      }}
-                      type="text"
-                      inputMode="numeric"
-                      autoComplete="one-time-code"
-                      maxLength={1}
-                      value={otpDigits[idx] ?? ""}
-                      onChange={(e) => handleOtpChange(idx, e.target.value)}
-                      onKeyDown={(e) => handleOtpKeyDown(idx, e)}
-                      onPaste={handleOtpPaste}
-                      aria-label={`Digit ${idx + 1}`}
-                      className={`h-12 w-11 rounded-xl border text-center font-display text-lg font-bold transition-all focus:outline-none sm:h-13 sm:w-12 ${
-                        visualState === "error"
-                          ? "border-danger bg-danger/10 text-danger focus:border-danger"
-                          : "border-[var(--border)] bg-[var(--surface-2)]/40 text-[var(--fg)] focus:border-lime focus:ring-2 focus:ring-lime/25"
-                      }`}
-                    />
-                  ))}
-                </div>
-              ) : null}
+          <motion.form
+            key={mode}
+            onSubmit={handleEmailSubmit}
+            initial={{ opacity: 0, x: mode === "signup" ? 16 : mode === "forgot" ? 12 : -16 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -12 }}
+            transition={{ duration: 0.26, ease: "easeOut" }}
+            className="space-y-4"
+            noValidate
+          >
+            {mode === "signup" ? (
+              <div className="group relative flex items-center gap-3 border-b border-[var(--border)] pb-2.5 transition-colors focus-within:border-lime">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-lime/15 text-lime">
+                  <User className="h-3.5 w-3.5" />
+                </span>
+                <input
+                  type="text"
+                  autoComplete="name"
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  placeholder="Full name"
+                  maxLength={120}
+                  className="w-full bg-transparent text-sm text-[var(--fg)] placeholder:text-[var(--muted)]/75 focus:outline-none"
+                />
+              </div>
+            ) : null}
 
-              {visualState === "success" ? (
-                <motion.button
+            <div className="group relative flex items-center gap-3 border-b border-[var(--border)] pb-2.5 transition-colors focus-within:border-lime">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-lime/15 text-lime">
+                <Mail className="h-3.5 w-3.5" />
+              </span>
+              <input
+                type="email"
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="Email"
+                aria-label="Email address"
+                className="w-full bg-transparent text-sm text-[var(--fg)] placeholder:text-[var(--muted)]/75 focus:outline-none"
+              />
+            </div>
+
+            {mode !== "forgot" ? (
+              <div className="group relative flex items-center gap-3 border-b border-[var(--border)] pb-2.5 transition-colors focus-within:border-lime">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-lime/15 text-lime">
+                  <Lock className="h-3.5 w-3.5" />
+                </span>
+                <input
+                  type={showPassword ? "text" : "password"}
+                  autoComplete={mode === "signup" ? "new-password" : "current-password"}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder={mode === "signup" ? "Password (min 10 chars)" : "Password"}
+                  aria-label="Password"
+                  className="w-full bg-transparent text-sm text-[var(--fg)] placeholder:text-[var(--muted)]/75 focus:outline-none"
+                />
+                <button
                   type="button"
-                  whileTap={{ scale: 0.98 }}
-                  onClick={() => switchMode("new_password")}
-                  className="flex h-12 w-full items-center justify-center rounded-2xl bg-gradient-to-r from-[#6EE7B7] via-[#2DD4BF] to-[#14B8A6] font-display text-sm font-bold text-[#071112] shadow-lg shadow-[#2DD4BF]/20 cursor-pointer"
+                  onClick={() => setShowPassword((p) => !p)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  className="rounded p-1 text-[var(--muted)] hover:text-[var(--fg)] cursor-pointer"
                 >
-                  Set new password
-                </motion.button>
-              ) : (
-                <div className="text-center text-xs text-[var(--muted)]">
-                  {resendSeconds > 0 ? (
-                    <span>Resend code in {resendSeconds}s</span>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => void triggerResetCode(email.trim().toLowerCase())}
-                      className="font-semibold text-lime hover:underline cursor-pointer"
-                    >
-                      Resend code
-                    </button>
-                  )}
-                </div>
-              )}
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+            ) : null}
 
-              {error ? (
-                <motion.div
-                  role="alert"
-                  initial={{ opacity: 0, y: -4 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className="flex items-start gap-2 rounded-xl border border-danger/30 bg-danger/10 p-3 text-xs leading-relaxed text-danger"
+            {mode === "signin" ? (
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  disabled={isBusy}
+                  onClick={() => switchMode("forgot")}
+                  className="text-xs font-semibold text-lime hover:underline disabled:opacity-60 cursor-pointer"
                 >
-                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                  <span>{error}</span>
-                </motion.div>
-              ) : null}
+                  Forgot password?
+                </button>
+              </div>
+            ) : null}
 
-              {notice ? (
-                <motion.div
-                  role="status"
-                  initial={{ opacity: 0, y: -4 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className="rounded-xl border border-success/30 bg-success/10 p-3 text-center text-xs leading-relaxed text-success"
-                >
-                  {notice}
-                </motion.div>
-              ) : null}
-            </motion.div>
-          ) : (
-            <motion.form
-              key={mode}
-              onSubmit={handleEmailSubmit}
-              initial={{ opacity: 0, x: mode === "signup" ? 16 : mode === "forgot" ? 12 : -16 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -12 }}
-              transition={{ duration: 0.26, ease: "easeOut" }}
-              className="space-y-4"
-              noValidate
-            >
-              {mode === "signup" ? (
-                <div className="group relative flex items-center gap-3 border-b border-[var(--border)] pb-2.5 transition-colors focus-within:border-lime">
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-lime/15 text-lime">
-                    <User className="h-3.5 w-3.5" />
-                  </span>
-                  <input
-                    type="text"
-                    autoComplete="name"
-                    value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
-                    placeholder="Full name"
-                    maxLength={120}
-                    className="w-full bg-transparent text-sm text-[var(--fg)] placeholder:text-[var(--muted)]/75 focus:outline-none"
-                  />
-                </div>
-              ) : null}
-
-              {mode !== "new_password" ? (
-                <div className="group relative flex items-center gap-3 border-b border-[var(--border)] pb-2.5 transition-colors focus-within:border-lime">
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-lime/15 text-lime">
-                    <Mail className="h-3.5 w-3.5" />
-                  </span>
-                  <input
-                    type="email"
-                    autoComplete="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="Email"
-                    aria-label="Email address"
-                    className="w-full bg-transparent text-sm text-[var(--fg)] placeholder:text-[var(--muted)]/75 focus:outline-none"
-                  />
-                </div>
-              ) : null}
-
-              {mode !== "forgot" ? (
-                <div className="group relative flex items-center gap-3 border-b border-[var(--border)] pb-2.5 transition-colors focus-within:border-lime">
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-lime/15 text-lime">
-                    <Lock className="h-3.5 w-3.5" />
-                  </span>
-                  <input
-                    type={showPassword ? "text" : "password"}
-                    autoComplete={
-                      mode === "signup" || mode === "new_password"
-                        ? "new-password"
-                        : "current-password"
-                    }
-                    value={mode === "new_password" ? newPassword : password}
-                    onChange={(e) =>
-                      mode === "new_password"
-                        ? setNewPassword(e.target.value)
-                        : setPassword(e.target.value)
-                    }
-                    placeholder={
-                      mode === "signup" || mode === "new_password"
-                        ? "Password (min 10 chars)"
-                        : "Password"
-                    }
-                    aria-label="Password"
-                    className="w-full bg-transparent text-sm text-[var(--fg)] placeholder:text-[var(--muted)]/75 focus:outline-none"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((p) => !p)}
-                    aria-label={showPassword ? "Hide password" : "Show password"}
-                    className="rounded p-1 text-[var(--muted)] hover:text-[var(--fg)] cursor-pointer"
-                  >
-                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                  </button>
-                </div>
-              ) : null}
-
-              {mode === "signin" ? (
-                <div className="flex justify-end">
-                  <button
-                    type="button"
-                    disabled={isBusy}
-                    onClick={() => void handleForgotClick()}
-                    className="text-xs font-semibold text-lime hover:underline disabled:opacity-60 cursor-pointer"
-                  >
-                    {visualState === "envelope" ? "Sending code..." : "Forgot password?"}
-                  </button>
-                </div>
-              ) : null}
-
-              {error ? (
-                <motion.div
-                  role="alert"
-                  initial={{ opacity: 0, y: -4 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className="flex items-start gap-2 rounded-xl border border-danger/30 bg-danger/10 p-3 text-xs leading-relaxed text-danger"
-                >
-                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                  <span>{error}</span>
-                </motion.div>
-              ) : null}
-
-              {notice ? (
-                <motion.div
-                  role="status"
-                  initial={{ opacity: 0, y: -4 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className="rounded-xl border border-success/30 bg-success/10 p-3 text-xs leading-relaxed text-success"
-                >
-                  {notice}
-                </motion.div>
-              ) : null}
-
-              <motion.button
-                type="submit"
-                disabled={isBusy}
-                whileTap={{ scale: 0.98 }}
-                className="mt-1 flex h-12 w-full items-center justify-center rounded-2xl bg-gradient-to-r from-[#6EE7B7] via-[#2DD4BF] to-[#14B8A6] font-display text-sm font-bold text-[#071112] shadow-lg shadow-[#2DD4BF]/25 transition-all hover:brightness-105 disabled:opacity-60 cursor-pointer"
+            {error ? (
+              <motion.div
+                role="alert"
+                initial={{ opacity: 0, y: -4 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="flex items-start gap-2 rounded-xl border border-danger/30 bg-danger/10 p-3 text-xs leading-relaxed text-danger"
               >
-                {mode === "signin"
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>{error}</span>
+              </motion.div>
+            ) : null}
+
+            {notice ? (
+              <motion.div
+                role="status"
+                initial={{ opacity: 0, y: -4 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="rounded-xl border border-success/30 bg-success/10 p-3 text-xs leading-relaxed text-success"
+              >
+                {notice}
+              </motion.div>
+            ) : null}
+
+            <motion.button
+              type="submit"
+              disabled={isBusy}
+              whileTap={{ scale: 0.98 }}
+              className="mt-1 flex h-12 w-full items-center justify-center rounded-2xl bg-gradient-to-r from-[#6EE7B7] via-[#2DD4BF] to-[#14B8A6] font-display text-sm font-bold text-[#071112] shadow-lg shadow-[#2DD4BF]/25 transition-all hover:brightness-105 disabled:opacity-60 cursor-pointer"
+            >
+              {mode === "signin"
+                ? isBusy
+                  ? "Checking..."
+                  : "Log in"
+                : mode === "signup"
                   ? isBusy
-                    ? "Checking..."
-                    : "Log in"
-                  : mode === "signup"
-                    ? isBusy
-                      ? "Creating account..."
-                      : "Create account"
-                    : mode === "new_password"
-                      ? isBusy
-                        ? "Updating..."
-                        : "Save new password"
-                      : isBusy
-                        ? "Sending code..."
-                        : "Send code"}
-              </motion.button>
-            </motion.form>
-          )}
+                    ? "Creating account..."
+                    : "Create account"
+                  : isBusy
+                    ? "Sending reset link..."
+                    : "Send reset link"}
+            </motion.button>
+          </motion.form>
         </AnimatePresence>
 
         {mode === "signin" || mode === "signup" ? (
