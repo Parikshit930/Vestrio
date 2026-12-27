@@ -6,6 +6,7 @@ import {
   FileText,
   Megaphone,
   MessageSquare,
+  Pencil,
   Plus,
   Rocket,
   Sparkles,
@@ -201,24 +202,38 @@ export default async function DashboardPage() {
             ) : (
               <div className="divide-y divide-[var(--border)]">
                 {myStartups.map((st) => (
-                  <Link
+                  <div
                     key={st.id}
-                    href={`/startups/${st.id}`}
-                    className="flex items-center justify-between gap-4 py-3.5 transition-colors hover:text-lime"
+                    className="flex items-center justify-between gap-4 py-3.5"
                   >
-                    <div>
-                      <p className="font-display text-base font-semibold">{st.name}</p>
+                    <Link
+                      href={`/startups/${st.id}`}
+                      className="min-w-0 flex-1 transition-colors hover:text-lime"
+                    >
+                      <p className="truncate font-display text-base font-semibold">{st.name}</p>
                       <p className="text-xs text-[var(--muted)]">
                         {st.industry} · {humanizeEnum(st.stage)}
                       </p>
-                    </div>
+                    </Link>
                     <div className="flex items-center gap-2">
                       <Badge variant={st.status === "published" ? "success" : "muted"}>
                         {humanizeEnum(st.status)}
                       </Badge>
-                      <ArrowRight className="h-4 w-4 text-[var(--muted)]" />
+                      <Button asChild variant="ghost" size="sm" className="h-8 px-2.5">
+                        <Link href={`/startups/${st.id}/edit`} aria-label={`Edit ${st.name}`}>
+                          <Pencil className="h-3.5 w-3.5" />
+                          Edit
+                        </Link>
+                      </Button>
+                      <Link
+                        href={`/startups/${st.id}`}
+                        aria-label={`Open ${st.name}`}
+                        className="text-[var(--muted)] transition-colors hover:text-lime"
+                      >
+                        <ArrowRight className="h-4 w-4" />
+                      </Link>
                     </div>
-                  </Link>
+                  </div>
                 ))}
               </div>
             )}

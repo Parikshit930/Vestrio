@@ -2,7 +2,8 @@
 
 import * as React from "react";
 import { toast } from "sonner";
-import { Bookmark, Send, Flag, Loader2, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { Bookmark, Send, Flag, Loader2, Pencil, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -130,10 +131,18 @@ export function StartupDetailActions({
     <div className="space-y-4">
       <div className="flex flex-wrap gap-2">
         {isOwner ? (
-          <Button variant="danger" size="sm" onClick={handleDelete} disabled={busy}>
-            <Trash2 className="h-4 w-4" />
-            Archive Startup
-          </Button>
+          <>
+            <Button asChild variant="lime" size="sm">
+              <Link href={`/startups/${startupId}/edit`}>
+                <Pencil className="h-4 w-4" />
+                Edit Startup
+              </Link>
+            </Button>
+            <Button variant="danger" size="sm" onClick={handleDelete} disabled={busy}>
+              <Trash2 className="h-4 w-4" />
+              Archive Startup
+            </Button>
+          </>
         ) : (
           <>
             <Button

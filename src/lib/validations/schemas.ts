@@ -166,7 +166,27 @@ export const startupCreateSchema = z.object({
   applicationRequirements: z.string().trim().max(2000).optional().default(""),
 });
 
-export const startupUpdateSchema = startupCreateSchema.partial();
+export const startupUpdateSchema = z.object({
+  name: z.string().trim().min(2, "Startup name must be at least 2 characters.").max(100).optional(),
+  oneLineIdea: z.string().trim().min(10, "Describe your idea in at least 10 characters.").max(220).optional(),
+  industry: z.string().trim().min(2).max(64).optional(),
+  productCategory: z.string().trim().max(64).optional(),
+  stage: startupStageSchema.optional(),
+  requiredSkills: z.array(z.string().trim().min(1).max(64)).max(25).optional(),
+  expectedHoursPerWeek: z.number().int().min(1).max(80).nullable().optional(),
+  workArrangement: workArrangementSchema.optional(),
+  locationText: z.string().trim().max(100).nullable().optional(),
+  timezone: z.string().trim().max(64).optional(),
+  compensationModel: compensationModelSchema.optional(),
+  visibility: startupVisibilitySchema.optional(),
+  isDetailsPublic: z.boolean().optional(),
+  status: startupStatusSchema.optional(),
+  problemStatement: z.string().trim().max(4000).optional(),
+  proposedSolution: z.string().trim().max(4000).optional(),
+  targetAudience: z.string().trim().max(1500).optional(),
+  longTermVision: z.string().trim().max(3000).optional(),
+  applicationRequirements: z.string().trim().max(2000).optional(),
+});
 
 export const startupPositionSchema = z.object({
   title: z.string().trim().min(2).max(100),
